@@ -465,6 +465,8 @@ export interface RunSnapshotOptions {
 }
 
 export interface RunSnapshotResult {
+  outputSchema: string;
+  outputSchemaVersion: string;
   configPath: string | null;
   snapshotPath: string;
   generatedAt: string;
@@ -494,6 +496,8 @@ export interface SnapshotListItem {
 }
 
 export interface RunSnapshotListResult {
+  outputSchema: string;
+  outputSchemaVersion: string;
   directory: string;
   snapshots: SnapshotListItem[];
 }
@@ -504,6 +508,8 @@ export interface RunSnapshotInspectOptions {
 }
 
 export interface RunSnapshotInspectResult {
+  outputSchema: string;
+  outputSchemaVersion: string;
   path: string;
   generatedAt?: string;
   space?: {

@@ -1,3 +1,4 @@
+import { CHECK_REPORT_OUTPUT_SCHEMA, OUTPUT_SCHEMA_VERSION } from "../core/contracts.js";
 import type { RunCheckResult } from "../core/runner.js";
 import { calculateHealthScore } from "../api/diagnose.js";
 
@@ -6,6 +7,8 @@ export function formatJsonReport(result: RunCheckResult): string {
 
   return JSON.stringify(
     {
+      outputSchema: CHECK_REPORT_OUTPUT_SCHEMA,
+      outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
       score: calculateHealthScore(result.counts),
       summary: {
         errors: result.counts.error,

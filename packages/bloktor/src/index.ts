@@ -1,4 +1,11 @@
 export { defineConfig, loadConfig, mergeConfigs, normalizeConfig, parseInlineRuleOverride } from "./core/config.js";
+export {
+  CHECK_REPORT_OUTPUT_SCHEMA,
+  OUTPUT_SCHEMA_VERSION,
+  SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
+  SNAPSHOT_LIST_OUTPUT_SCHEMA,
+  SNAPSHOT_WRITE_OUTPUT_SCHEMA
+} from "./core/contracts.js";
 export { buildRuleCatalog, resolveActiveRules, runEngine } from "./core/engine.js";
 export {
   listRules,

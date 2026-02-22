@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { CHECK_REPORT_OUTPUT_SCHEMA, OUTPUT_SCHEMA_VERSION } from "../src/core/contracts.js";
 import { formatJsonReport } from "../src/reporter/json.js";
 import type { RunCheckResult } from "../src/core/runner.js";
 import type { BloktorRuleDefinition } from "../src/core/types.js";
@@ -7,6 +8,9 @@ import type { BloktorRuleDefinition } from "../src/core/types.js";
 describe("formatJsonReport", () => {
   it("includes score and summary while keeping existing report fields", () => {
     const payload = JSON.parse(formatJsonReport(mockRunCheckResult())) as Record<string, unknown>;
+
+    expect(payload.outputSchema).toBe(CHECK_REPORT_OUTPUT_SCHEMA);
+    expect(payload.outputSchemaVersion).toBe(OUTPUT_SCHEMA_VERSION);
 
     expect(payload.score).toEqual({
       score: 58,

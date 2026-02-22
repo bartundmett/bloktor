@@ -36,7 +36,8 @@ console.log(result.score); // { score: 72, label: "Needs work" }
 console.log(result.summary); // { errors, warnings, info, total, activeRules }
 ```
 
-`bloktor check --format json` now includes the same `score` and `summary` fields.
+`bloktor check --format json` now includes the same `score` and `summary` fields,
+plus `outputSchema` and `outputSchemaVersion` for stable machine parsing.
 
 ## Diff Snapshot Cache
 

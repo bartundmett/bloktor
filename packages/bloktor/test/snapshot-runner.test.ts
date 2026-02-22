@@ -4,6 +4,12 @@ import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import {
+  OUTPUT_SCHEMA_VERSION,
+  SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
+  SNAPSHOT_LIST_OUTPUT_SCHEMA,
+  SNAPSHOT_WRITE_OUTPUT_SCHEMA
+} from "../src/core/contracts.js";
 import { runSnapshot, runSnapshotInspect, runSnapshotList } from "../src/core/runner.js";
 import type { BloktorApiClient, Component } from "../src/core/types.js";
 
@@ -25,6 +31,8 @@ describe("runSnapshot", () => {
       components: Component[];
     };
 
+    expect(result.outputSchema).toBe(SNAPSHOT_WRITE_OUTPUT_SCHEMA);
+    expect(result.outputSchemaVersion).toBe(OUTPUT_SCHEMA_VERSION);
     expect(result.snapshotPath).toBe(expectedPath);
     expect(result.componentCount).toBe(1);
     expect(snapshot.space).toEqual({
@@ -49,6 +57,7 @@ describe("runSnapshot", () => {
     const expectedPath = resolve(cwd, "custom", "my-snapshot.json");
     const raw = await readFile(expectedPath, "utf8");
 
+    expect(result.outputSchema).toBe(SNAPSHOT_WRITE_OUTPUT_SCHEMA);
     expect(result.snapshotPath).toBe(expectedPath);
     expect(JSON.parse(raw).space.id).toBe(5);
   });
@@ -70,6 +79,8 @@ describe("runSnapshot", () => {
 
     const listed = await runSnapshotList({ cwd });
 
+    expect(listed.outputSchema).toBe(SNAPSHOT_LIST_OUTPUT_SCHEMA);
+    expect(listed.outputSchemaVersion).toBe(OUTPUT_SCHEMA_VERSION);
     expect(listed.directory).toBe(resolve(cwd, ".bloktor", "snapshots"));
     expect(listed.snapshots).toHaveLength(2);
     expect(listed.snapshots[0]?.name).toBe("space-2.json");
@@ -83,6 +94,7 @@ describe("runSnapshot", () => {
 
     const listed = await runSnapshotList({ cwd });
 
+    expect(listed.outputSchema).toBe(SNAPSHOT_LIST_OUTPUT_SCHEMA);
     expect(listed.snapshots).toEqual([]);
   });
 
@@ -127,6 +139,8 @@ describe("runSnapshot", () => {
       filePath: ".bloktor/snapshots/space-11.json"
     });
 
+    expect(inspected.outputSchema).toBe(SNAPSHOT_INSPECT_OUTPUT_SCHEMA);
+    expect(inspected.outputSchemaVersion).toBe(OUTPUT_SCHEMA_VERSION);
     expect(inspected.path).toBe(snapshotPath);
     expect(inspected.space?.id).toBe(11);
     expect(inspected.componentCount).toBe(2);

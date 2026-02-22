@@ -2,6 +2,12 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 import { StoryblokManagementApiClient } from "../api/client.js";
+import {
+  OUTPUT_SCHEMA_VERSION,
+  SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
+  SNAPSHOT_LIST_OUTPUT_SCHEMA,
+  SNAPSHOT_WRITE_OUTPUT_SCHEMA
+} from "./contracts.js";
 import { compareComponentSchemas } from "../diff/comparator.js";
 import { builtInPlugin } from "../rules/index.js";
 import { loadConfig } from "./config.js";
@@ -368,6 +374,8 @@ export async function runSnapshot(options: RunSnapshotOptions = {}): Promise<Run
   await writeDiffCacheSnapshot(snapshotPath, snapshot);
 
   return {
+    outputSchema: SNAPSHOT_WRITE_OUTPUT_SCHEMA,
+    outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
     configPath,
     snapshotPath,
     generatedAt: snapshot.generatedAt,
@@ -388,6 +396,8 @@ export async function runSnapshotList(
   } catch (error) {
     if (isErrnoCode(error, "ENOENT")) {
       return {
+        outputSchema: SNAPSHOT_LIST_OUTPUT_SCHEMA,
+        outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
         directory,
         snapshots: []
       };
@@ -417,6 +427,8 @@ export async function runSnapshotList(
   }
 
   return {
+    outputSchema: SNAPSHOT_LIST_OUTPUT_SCHEMA,
+    outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
     directory,
     snapshots
   };
@@ -443,6 +455,8 @@ export async function runSnapshotInspect(
     }));
 
   return {
+    outputSchema: SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
+    outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
     path,
     generatedAt: snapshot.generatedAt,
     space: snapshot.space,
