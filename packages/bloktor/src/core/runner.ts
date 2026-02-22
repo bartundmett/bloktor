@@ -32,6 +32,7 @@ import type {
   RunSnapshotInspectOptions,
   RunSnapshotInspectResult,
   SnapshotListItem,
+  SnapshotListWarning,
   RuleSetting,
   RunCheckOptions,
 } from "./types.js";
@@ -438,6 +439,7 @@ export async function runSnapshotList(
         outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
         directory,
         snapshots: [],
+        warnings: [],
       };
     }
 
@@ -452,10 +454,21 @@ export async function runSnapshotList(
     .sort((a, b) => a.localeCompare(b));
 
   const snapshots: SnapshotListItem[] = [];
+  const warnings: SnapshotListWarning[] = [];
 
   for (const fileName of files) {
     const filePath = resolve(directory, fileName);
-    const snapshot = await readSnapshotDocument(filePath);
+    let snapshot: Awaited<ReturnType<typeof readSnapshotDocument>>;
+    try {
+      snapshot = await readSnapshotDocument(filePath);
+    } catch (error) {
+      warnings.push({
+        name: fileName,
+        path: filePath,
+        error: sanitizeErrorMessage(error),
+      });
+      continue;
+    }
 
     snapshots.push({
       name: fileName,
@@ -471,6 +484,7 @@ export async function runSnapshotList(
     outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
     directory,
     snapshots,
+    warnings,
   };
 }
 

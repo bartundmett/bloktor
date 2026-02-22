@@ -14,3 +14,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Structured reporters (`terminal`, `json`, `markdown`, `sarif`)
 - Snapshot, diff, diagnose, and fix command flows
 - CI workflows, packaging docs, and release runbooks
+
+### Changed
+
+- `fix` interactive mode now auto-disables when `CI` is set.
+- `snapshot list` now skips corrupted snapshot files and reports warnings instead of failing the whole command.
+
+### Fixed
+
+- API client now throws structured errors for invalid JSON `200` responses (for example HTML proxy pages).
+- Rule execution is isolated in the engine so one throwing rule does not abort all analysis.
+- Storyblok region handling now validates unsupported region values instead of silently defaulting to EU.
+- Added request timeout handling in Storyblok API client (`fetchTimeoutMs`, default `15000`).

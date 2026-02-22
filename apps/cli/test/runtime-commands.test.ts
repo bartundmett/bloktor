@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   runCheck: vi.fn(),
+  runFix: vi.fn(),
   formatJsonReport: vi.fn(),
   formatMarkdownReport: vi.fn(),
   formatSarifReport: vi.fn(),
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@bloktor/core", () => ({
   runCheck: mocks.runCheck,
+  runFix: mocks.runFix,
   formatJsonReport: mocks.formatJsonReport,
   formatMarkdownReport: mocks.formatMarkdownReport,
   formatSarifReport: mocks.formatSarifReport,
@@ -25,6 +27,7 @@ vi.mock("@bloktor/core", () => ({
 import { handleCheckCommand } from "../src/commands/check.js";
 import { handleDiagnoseCommand } from "../src/commands/diagnose.js";
 import { handleDiffCommand } from "../src/commands/diff.js";
+import { handleFixCommand } from "../src/commands/fix.js";
 
 let logSpy: ReturnType<typeof vi.spyOn> | undefined;
 
@@ -322,5 +325,46 @@ describe("diff command runtime", () => {
         space: "-5",
       }),
     ).rejects.toThrow("--space must be a positive integer");
+  });
+});
+
+describe("fix command runtime", () => {
+  it("disables interactive mode when CI is set even if stdin/stdout are TTY", async () => {
+    mocks.runFix.mockResolvedValue({
+      dryRun: true,
+      skippedCount: 0,
+    });
+
+    const originalCi = process.env.CI;
+    const originalStdinTTY = process.stdin.isTTY;
+    const originalStdoutTTY = process.stdout.isTTY;
+
+    process.env.CI = "1";
+    Object.defineProperty(process.stdin, "isTTY", { configurable: true, value: true });
+    Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: true });
+
+    try {
+      const exitCode = await handleFixCommand({
+        format: "json",
+      });
+
+      expect(exitCode).toBe(0);
+      expect(mocks.runFix).toHaveBeenCalledTimes(1);
+      expect(mocks.runCheck).not.toHaveBeenCalled();
+    } finally {
+      if (originalCi === undefined) {
+        delete process.env.CI;
+      } else {
+        process.env.CI = originalCi;
+      }
+      Object.defineProperty(process.stdin, "isTTY", {
+        configurable: true,
+        value: originalStdinTTY,
+      });
+      Object.defineProperty(process.stdout, "isTTY", {
+        configurable: true,
+        value: originalStdoutTTY,
+      });
+    }
   });
 });

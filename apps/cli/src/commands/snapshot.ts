@@ -110,6 +110,17 @@ function formatTerminalSnapshotList(result: Awaited<ReturnType<typeof runSnapsho
     }
   }
 
+  if (result.warnings.length > 0) {
+    lines.push("");
+    lines.push(`Skipped invalid snapshots: ${result.warnings.length}`);
+    for (const warning of result.warnings.slice(0, 5)) {
+      lines.push(`- ${warning.name}: ${warning.error}`);
+    }
+    if (result.warnings.length > 5) {
+      lines.push(`- ...and ${result.warnings.length - 5} more`);
+    }
+  }
+
   return lines.join("\n");
 }
 

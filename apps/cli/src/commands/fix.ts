@@ -286,6 +286,10 @@ function shouldRunInteractive(options: FixCommandOptions): boolean {
     return false;
   }
 
+  if (isCiEnvironment()) {
+    return false;
+  }
+
   return Boolean(process.stdin.isTTY && process.stdout.isTTY);
 }
 
@@ -304,4 +308,14 @@ function toIgnorePattern(finding: Finding): string {
     default:
       return finding.ruleId;
   }
+}
+
+function isCiEnvironment(): boolean {
+  const raw = process.env.CI;
+  if (!raw) {
+    return false;
+  }
+
+  const normalized = raw.trim().toLowerCase();
+  return normalized !== "0" && normalized !== "false";
 }

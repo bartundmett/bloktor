@@ -500,11 +500,18 @@ export interface SnapshotListItem {
   componentCount: number;
 }
 
+export interface SnapshotListWarning {
+  name: string;
+  path: string;
+  error: string;
+}
+
 export interface RunSnapshotListResult {
   outputSchema: string;
   outputSchemaVersion: string;
   directory: string;
   snapshots: SnapshotListItem[];
+  warnings: SnapshotListWarning[];
 }
 
 export interface RunSnapshotInspectOptions {

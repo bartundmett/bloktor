@@ -96,6 +96,28 @@ describe("runSnapshot", () => {
 
     expect(listed.outputSchema).toBe(SNAPSHOT_LIST_OUTPUT_SCHEMA);
     expect(listed.snapshots).toEqual([]);
+    expect(listed.warnings).toEqual([]);
+  });
+
+  it("skips corrupted snapshot files and reports warnings", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-snapshot-corrupt-"));
+    const snapshotsDir = resolve(cwd, ".bloktor", "snapshots");
+    await mkdir(snapshotsDir, { recursive: true });
+
+    await runSnapshot({
+      cwd,
+      spaceId: 3,
+      apiClient: apiClient([component("page")]),
+    });
+
+    await writeFile(resolve(snapshotsDir, "broken.json"), "{ invalid json", "utf8");
+
+    const listed = await runSnapshotList({ cwd });
+
+    expect(listed.snapshots).toHaveLength(1);
+    expect(listed.warnings).toHaveLength(1);
+    expect(listed.warnings[0]?.name).toBe("broken.json");
+    expect(listed.warnings[0]?.error).toMatch(/Unexpected token|JSON/);
   });
 
   it("inspects snapshot file and returns component overview", async () => {

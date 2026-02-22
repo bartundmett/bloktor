@@ -25,6 +25,7 @@ export interface StoryblokManagementApiClientOptions {
   token: string;
   region?: string;
   baseUrl?: string;
+  fetchTimeoutMs?: number;
   rateLimitMs?: number;
   fetchImpl?: typeof fetch;
   retryMaxAttempts?: number;
@@ -61,8 +62,9 @@ export class FixOperationApplyError extends Error {
 
 export class StoryblokManagementApiClient implements BloktorApiClient {
   private readonly token: string;
-  private readonly region: string;
+  private readonly region: keyof typeof REGION_BASE_URL;
   private readonly baseUrl: string;
+  private readonly fetchTimeoutMs: number;
   private readonly minIntervalMs: number;
   private readonly fetchImpl: typeof fetch;
   private readonly retryMaxAttempts: number;
@@ -78,11 +80,12 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
 
   constructor(options: StoryblokManagementApiClientOptions) {
     this.token = options.token;
-    this.region = options.region ?? "eu";
+    this.region = normalizeRegion(options.region ?? "eu");
     this.baseUrl = resolveBaseUrl(
       options.baseUrl ?? process.env.STORYBLOK_MAPI_BASE_URL,
       this.region,
     );
+    this.fetchTimeoutMs = normalizeNonNegative(options.fetchTimeoutMs, 15_000);
     this.minIntervalMs = options.rateLimitMs ?? 120;
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.retryMaxAttempts = normalizeRetryAttempts(options.retryMaxAttempts);
@@ -489,7 +492,7 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
       for (let attempt = 1; attempt <= this.retryMaxAttempts; attempt += 1) {
         let response: Response;
         try {
-          response = await this.fetchImpl(url, {
+          response = await this.fetchWithTimeout(url, {
             method,
             headers,
             body,
@@ -674,6 +677,32 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
 
   private redact(value: string): string {
     return redactSecrets(value, [this.token]);
+  }
+
+  private async fetchWithTimeout(url: URL, init: RequestInit): Promise<Response> {
+    if (this.fetchTimeoutMs === 0) {
+      return this.fetchImpl(url, init);
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => {
+      controller.abort();
+    }, this.fetchTimeoutMs);
+
+    try {
+      return await this.fetchImpl(url, {
+        ...init,
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (isAbortError(error)) {
+        throw new Error(`request timed out after ${this.fetchTimeoutMs}ms`);
+      }
+
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   private describeInvalidJsonResponse(body: string, response: Response): string {
@@ -965,13 +994,26 @@ function maxFieldPos(schema: Component["schema"]): number {
   return positions.length === 0 ? 0 : Math.max(...positions);
 }
 
-function resolveBaseUrl(override: string | undefined, region: string): string {
+function resolveBaseUrl(
+  override: string | undefined,
+  region: keyof typeof REGION_BASE_URL,
+): string {
   const normalizedOverride = normalizeOptionalUrl(override);
   if (normalizedOverride) {
     return normalizedOverride;
   }
 
-  return REGION_BASE_URL[region] ?? REGION_BASE_URL.eu;
+  return REGION_BASE_URL[region];
+}
+
+function normalizeRegion(value: string): keyof typeof REGION_BASE_URL {
+  const normalized = value.trim().toLowerCase();
+  if (normalized in REGION_BASE_URL) {
+    return normalized as keyof typeof REGION_BASE_URL;
+  }
+
+  const supported = Object.keys(REGION_BASE_URL).join("|");
+  throw new Error(`Unsupported Storyblok region "${value}". Use one of: ${supported}.`);
 }
 
 function normalizeOptionalUrl(value: string | undefined): string | null {
@@ -991,4 +1033,10 @@ function normalizeOptionalUrl(value: string | undefined): string | null {
   }
 
   return trimmed.replace(/\/+$/, "");
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === "object" && error !== null && "name" in error && error.name === "AbortError"
+  );
 }

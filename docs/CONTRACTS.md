@@ -48,6 +48,10 @@ Compatibility guarantee:
 
 ## Changelog
 
+### 1.4.0 (2026-02-22)
+
+- Added `warnings` to `bloktor/snapshot-list` output for skipped/corrupted snapshot files.
+
 ### 1.3.0 (2026-02-22)
 
 - Added `failOn` and evaluated `exitCode` to `bloktor/diagnose-report`.

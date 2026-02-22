@@ -3,6 +3,18 @@ import { describe, expect, it } from "vitest";
 import { StoryblokManagementApiClient } from "../src/api/client.js";
 
 describe("StoryblokManagementApiClient retry behavior", () => {
+  it("rejects unsupported regions instead of defaulting to eu", () => {
+    expect(
+      () =>
+        new StoryblokManagementApiClient({
+          token: "token",
+          region: "ur",
+          fetchImpl: async () => jsonResponse({}),
+          rateLimitMs: 0,
+        }),
+    ).toThrow('Unsupported Storyblok region "ur"');
+  });
+
   it("retries 429 responses and honors Retry-After", async () => {
     let attempts = 0;
     const sleepCalls: number[] = [];
@@ -226,6 +238,50 @@ describe("StoryblokManagementApiClient retry behavior", () => {
 
     await expect(client.getSpace(7)).rejects.toThrow("[REDACTED]");
     await expect(client.getSpace(7)).rejects.not.toThrow(token);
+  });
+
+  it("fails with a timeout error when fetch exceeds fetchTimeoutMs", async () => {
+    let attempts = 0;
+    const fetchImpl: typeof fetch = async (_input, init) => {
+      attempts += 1;
+
+      return new Promise<Response>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          resolve(
+            jsonResponse({
+              space: {
+                id: 8,
+                name: "Slow",
+                region: "eu",
+                language_codes: ["default"],
+              },
+            }),
+          );
+        }, 50);
+
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(
+            Object.assign(new Error("aborted"), {
+              name: "AbortError",
+            }),
+          );
+        });
+      });
+    };
+
+    const client = new StoryblokManagementApiClient({
+      token: "token",
+      fetchImpl,
+      rateLimitMs: 0,
+      retryMaxAttempts: 1,
+      fetchTimeoutMs: 10,
+    });
+
+    await expect(client.getSpace(8)).rejects.toThrow(
+      "Storyblok API request failed after 1 attempt for /v1/spaces/8: request timed out after 10ms",
+    );
+    expect(attempts).toBe(1);
   });
 
   it("throws structured context when a 200 response body is not valid JSON", async () => {
