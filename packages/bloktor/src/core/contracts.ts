@@ -1,4 +1,4 @@
-export const OUTPUT_SCHEMA_VERSION = "1.2.0";
+export const OUTPUT_SCHEMA_VERSION = "1.3.0";
 
 export const CHECK_REPORT_OUTPUT_SCHEMA = "bloktor/check-report";
 export const DIFF_REPORT_OUTPUT_SCHEMA = "bloktor/diff-report";

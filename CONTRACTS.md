@@ -8,6 +8,8 @@ Machine-readable outputs are versioned with:
 These fields appear in:
 
 - `bloktor check --format json`
+- `bloktor diagnose --format json`
+- `bloktor diff --format json`
 - `bloktor snapshot --format json`
 - `bloktor snapshot list --format json`
 - `bloktor snapshot inspect --format json`
@@ -45,6 +47,11 @@ Compatibility guarantee:
 | `bloktor/snapshot-inspect` | `bloktor snapshot inspect --format json` |
 
 ## Changelog
+
+### 1.3.0 (2026-02-22)
+
+- Added `failOn` and evaluated `exitCode` to `bloktor/diagnose-report`.
+- Diagnose JSON now carries policy outcome directly for CI consumers.
 
 ### 1.2.0 (2026-02-22)
 

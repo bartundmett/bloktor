@@ -40,7 +40,8 @@ console.log(result.summary); // { errors, warnings, info, total, activeRules }
 plus `outputSchema` and `outputSchemaVersion` for stable machine parsing.
 Compatibility policy and schema changelog live in `CONTRACTS.md`.
 `bloktor diff --format json` includes the same contract metadata fields.
-Use `bloktor diagnose --format json` for one consolidated report payload.
+Use `bloktor diagnose --format json` for one consolidated report payload
+including `failOn` and computed `exitCode`.
 For CI gating, use `bloktor diagnose --fail-on none|error|warning`.
 
 ## Diff Snapshot Cache

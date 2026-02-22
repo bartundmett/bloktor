@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { calculateHealthScore, diagnose } from "../src/api/diagnose.js";
+import { calculateHealthScore, diagnose, evaluateFailPolicy } from "../src/api/diagnose.js";
 import { DIAGNOSE_REPORT_OUTPUT_SCHEMA, OUTPUT_SCHEMA_VERSION } from "../src/core/contracts.js";
 import type { BloktorApiClient, Component } from "../src/core/types.js";
 
@@ -49,6 +49,8 @@ describe("diagnose API", () => {
 
     expect(result.outputSchema).toBe(DIAGNOSE_REPORT_OUTPUT_SCHEMA);
     expect(result.outputSchemaVersion).toBe(OUTPUT_SCHEMA_VERSION);
+    expect(result.failOn).toBe("error");
+    expect(result.exitCode).toBe(0);
     expect(result.summary).toEqual({
       errors: 0,
       warnings: 1,
@@ -64,6 +66,32 @@ describe("diagnose API", () => {
     expect(result.baselineCache.path).toMatch(/\.bloktor\/snapshots\/space-1\.json$/);
     expect(result.baselineCache.exists).toBe(false);
     expect(result.score.label).toBe("Excellent");
+  });
+
+  it("supports fail policy override in diagnose output", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-diagnose-fail-on-"));
+    await writeBloktorRc(cwd, {
+      space: 1,
+      rules: {
+        "naming/require-display-name": "warn"
+      }
+    });
+
+    const result = await diagnose({
+      cwd,
+      failOn: "warning",
+      apiClient: createApiClient([component("page", { is_root: true, display_name: "" })])
+    });
+
+    expect(result.failOn).toBe("warning");
+    expect(result.exitCode).toBe(1);
+  });
+
+  it("evaluates fail policy deterministically", () => {
+    expect(evaluateFailPolicy({ error: 0, warn: 0, info: 2 }, "none")).toBe(0);
+    expect(evaluateFailPolicy({ error: 1, warn: 0, info: 0 }, "error")).toBe(1);
+    expect(evaluateFailPolicy({ error: 0, warn: 1, info: 0 }, "error")).toBe(0);
+    expect(evaluateFailPolicy({ error: 0, warn: 1, info: 0 }, "warning")).toBe(1);
   });
 });
 

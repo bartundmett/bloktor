@@ -9,6 +9,7 @@ export type RuleCategory =
 export type RuleLevel = "off" | "warn" | "error" | 0 | 1 | 2;
 export type FindingSeverity = "error" | "warn" | "info";
 export type FixKind = "safe" | "confirm" | "migration";
+export type FailPolicy = "none" | "error" | "warning";
 export type ReporterFormat = "terminal" | "json" | "markdown" | "sarif";
 
 export type JSONSchema = Record<string, unknown>;
@@ -347,6 +348,8 @@ export interface DiagnoseSummary {
 export interface DiagnoseResult {
   outputSchema: string;
   outputSchemaVersion: string;
+  failOn: FailPolicy;
+  exitCode: number;
   score: HealthScore;
   summary: DiagnoseSummary;
   findings: Finding[];

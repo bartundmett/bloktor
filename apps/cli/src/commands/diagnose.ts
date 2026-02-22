@@ -1,5 +1,5 @@
 import { diagnose, parseInlineRuleOverride } from "bloktor";
-import type { RuleSetting } from "bloktor";
+import type { FailPolicy, RuleSetting } from "bloktor";
 
 export interface DiagnoseCommandOptions {
   space?: string;
@@ -22,22 +22,22 @@ export async function handleDiagnoseCommand(options: DiagnoseCommandOptions): Pr
     spaceId: parseOptionalNumber(options.space),
     region: options.region,
     token: options.token,
-    ruleOverrides
+    ruleOverrides,
+    failOn
   });
 
   if (options.format === "json") {
     console.log(JSON.stringify(result, null, 2));
   } else {
-    console.log(formatTerminalDiagnose(result, limit, failOn));
+    console.log(formatTerminalDiagnose(result, limit));
   }
 
-  return evaluateFailPolicy(result, failOn);
+  return result.exitCode;
 }
 
 function formatTerminalDiagnose(
   result: Awaited<ReturnType<typeof diagnose>>,
-  findingLimit: number,
-  failOn: FailPolicy
+  findingLimit: number
 ): string {
   const lines: string[] = [];
 
@@ -46,7 +46,7 @@ function formatTerminalDiagnose(
   lines.push(
     `Summary: ${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.info} info (${result.summary.total} total) | active rules ${result.summary.activeRules}`
   );
-  lines.push(`Fail policy: ${failOn}`);
+  lines.push(`Fail policy: ${result.failOn} (exit ${result.exitCode})`);
   lines.push(
     `Baseline cache: ${result.baselineCache.path} (${result.baselineCache.exists ? "found" : "missing"})`
   );
@@ -99,8 +99,6 @@ function parseOptionalLimit(value: string | undefined): number {
   return parsed;
 }
 
-type FailPolicy = "none" | "error" | "warning";
-
 function parseFailPolicy(value: string | undefined): FailPolicy {
   const normalized = (value ?? "error").trim().toLowerCase();
 
@@ -109,18 +107,6 @@ function parseFailPolicy(value: string | undefined): FailPolicy {
   }
 
   throw new Error(`--fail-on must be one of: none|error|warning. Received: ${value}`);
-}
-
-function evaluateFailPolicy(result: Awaited<ReturnType<typeof diagnose>>, failOn: FailPolicy): number {
-  if (failOn === "none") {
-    return 0;
-  }
-
-  if (failOn === "error") {
-    return result.summary.errors > 0 ? 1 : 0;
-  }
-
-  return result.summary.errors > 0 || result.summary.warnings > 0 ? 1 : 0;
 }
 
 function combineRuleOverrides(ruleFlags: string[]): Record<string, RuleSetting> {

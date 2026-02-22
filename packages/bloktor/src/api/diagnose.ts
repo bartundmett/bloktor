@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { DIAGNOSE_REPORT_OUTPUT_SCHEMA, OUTPUT_SCHEMA_VERSION } from "../core/contracts.js";
 import { runCheck } from "../core/runner.js";
-import type { DiagnoseResult, FindingSeverity, HealthScore, RunCheckOptions } from "../core/types.js";
+import type { DiagnoseResult, FailPolicy, FindingSeverity, HealthScore, RunCheckOptions } from "../core/types.js";
 
 const SCORE_PENALTY = {
   error: 20,
@@ -11,7 +11,11 @@ const SCORE_PENALTY = {
   info: 2
 } as const;
 
-export async function diagnose(options: RunCheckOptions = {}): Promise<DiagnoseResult> {
+export interface DiagnoseOptions extends RunCheckOptions {
+  failOn?: FailPolicy;
+}
+
+export async function diagnose(options: DiagnoseOptions = {}): Promise<DiagnoseResult> {
   const result = await runCheck({
     ...options,
     includeDataSnapshot: true
@@ -20,10 +24,13 @@ export async function diagnose(options: RunCheckOptions = {}): Promise<DiagnoseR
   const total = result.counts.error + result.counts.warn + result.counts.info;
   const cwd = resolve(options.cwd ?? process.cwd());
   const baselineCachePath = resolve(cwd, ".bloktor", "snapshots", `space-${result.space.id}.json`);
+  const failOn = options.failOn ?? "error";
 
   return {
     outputSchema: DIAGNOSE_REPORT_OUTPUT_SCHEMA,
     outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
+    failOn,
+    exitCode: evaluateFailPolicy(result.counts, failOn),
     score: calculateHealthScore(result.counts),
     summary: {
       errors: result.counts.error,
@@ -49,6 +56,21 @@ export async function diagnose(options: RunCheckOptions = {}): Promise<DiagnoseR
     },
     configPath: result.configPath
   };
+}
+
+export function evaluateFailPolicy(
+  counts: Record<FindingSeverity, number>,
+  failOn: FailPolicy
+): number {
+  if (failOn === "none") {
+    return 0;
+  }
+
+  if (failOn === "error") {
+    return counts.error > 0 ? 1 : 0;
+  }
+
+  return counts.error > 0 || counts.warn > 0 ? 1 : 0;
 }
 
 export function calculateHealthScore(counts: Record<FindingSeverity, number>): HealthScore {
