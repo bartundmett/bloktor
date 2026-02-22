@@ -49,6 +49,8 @@ export type {
   SchemaDiffResult,
   RunCheckOptions,
   SpaceData,
+  SpaceEnvironment,
+  SpaceRole,
   SpaceReference,
   StorySummary,
   Workflow

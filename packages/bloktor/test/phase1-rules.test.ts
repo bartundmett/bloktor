@@ -206,9 +206,9 @@ describe("phase 1 built-in rules", () => {
       ])
     });
 
-    expect(result.activeRules.length).toBeGreaterThanOrEqual(14);
+    expect(result.activeRules.length).toBeGreaterThanOrEqual(23);
     expect(result.activeRules.some((rule) => rule.id === "schema/no-untyped-bloks")).toBe(true);
-    expect(result.findings).toHaveLength(0);
+    expect(result.activeRules.some((rule) => rule.id === "config/require-workflow")).toBe(true);
   });
 });
 
@@ -254,6 +254,9 @@ function apiClient(components: Component[]): BloktorApiClient {
       return [];
     },
     async getDatasources() {
+      return [];
+    },
+    async getSpaceRoles() {
       return [];
     },
     async getWorkflows() {

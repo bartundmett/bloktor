@@ -5,6 +5,8 @@ import type {
   Datasource,
   DatasourceEntry,
   Preset,
+  SpaceEnvironment,
+  SpaceRole,
   SpaceData,
   StorySummary,
   Workflow
@@ -78,8 +80,28 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
   async getDatasources(spaceId: number): Promise<Datasource[]> {
     return this.cached(`datasources:${spaceId}`, async () => {
       const response = await this.get<{ datasources?: unknown[] }>(`/spaces/${spaceId}/datasources`);
+      const datasources = (response.datasources ?? []).map((datasource) => normalizeDatasource(datasource));
 
-      return (response.datasources ?? []).map((datasource) => normalizeDatasource(datasource));
+      const withEntries = await Promise.all(
+        datasources.map(async (datasource) => {
+          const entries = await this.getDatasourceEntries(spaceId, datasource.id);
+
+          return {
+            ...datasource,
+            entries
+          };
+        })
+      );
+
+      return withEntries;
+    });
+  }
+
+  async getSpaceRoles(spaceId: number): Promise<SpaceRole[]> {
+    return this.cached(`spaceRoles:${spaceId}`, async () => {
+      const response = await this.get<{ space_roles?: unknown[] }>(`/spaces/${spaceId}/space_roles`);
+
+      return (response.space_roles ?? []).map((role) => normalizeSpaceRole(role));
     });
   }
 
@@ -151,6 +173,36 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
     });
   }
 
+  private async getDatasourceEntries(spaceId: number, datasourceId: number): Promise<DatasourceEntry[]> {
+    const entries: DatasourceEntry[] = [];
+    const perPage = 100;
+    let page = 1;
+
+    while (true) {
+      const response = await this.get<{ datasource_entries?: unknown[] }>(
+        `/spaces/${spaceId}/datasource_entries`,
+        {
+          datasource_id: datasourceId,
+          page,
+          per_page: perPage
+        }
+      );
+
+      const batch = (response.datasource_entries ?? []).map((entry) =>
+        normalizeDatasourceEntry(entry)
+      );
+      entries.push(...batch);
+
+      if (batch.length < perPage) {
+        break;
+      }
+
+      page += 1;
+    }
+
+    return entries;
+  }
+
   private async enqueue<T>(task: () => Promise<T>): Promise<T> {
     const scheduled = this.queue.then(async () => {
       const wait = this.minIntervalMs - (Date.now() - this.lastRequestAt);
@@ -187,11 +239,14 @@ function normalizeSpace(value: unknown, region: string): SpaceData {
     .filter((code): code is string => Boolean(code));
 
   const languages = languageCodes.map((code) => ({ code }));
+  const environments = normalizeEnvironments(raw.environments);
 
   return {
     id: toNumber(raw.id, 0),
     name: toString(raw.name) ?? "Unknown Space",
     region: toString(raw.region) ?? region,
+    domain: toString(raw.domain),
+    environments,
     languages,
     defaultLanguage: toString(raw.default_lang) ?? languageCodes[0] ?? "default",
     hasMultiLanguage: languageCodes.length > 1,
@@ -267,6 +322,16 @@ function normalizeWorkflow(value: unknown): Workflow {
   };
 }
 
+function normalizeSpaceRole(value: unknown): SpaceRole {
+  const raw = asObject(value);
+
+  return {
+    id: toNumber(raw.id, 0),
+    name: toString(raw.name) ?? "",
+    permissions: asObject(raw.permissions)
+  };
+}
+
 function normalizePreset(value: unknown): Preset {
   const raw = asObject(value);
 
@@ -286,6 +351,27 @@ function normalizeStory(value: unknown): StorySummary {
     slug: toString(raw.slug) ?? "",
     content_type: toString(raw.content_type)
   };
+}
+
+function normalizeEnvironments(value: unknown): SpaceEnvironment[] | undefined {
+  const items = toArray(value)
+    .map((item) => asObject(item))
+    .map((item) => {
+      const name = toString(item.name) ?? "";
+      const location = toString(item.location) ?? "";
+
+      if (!name && !location) {
+        return null;
+      }
+
+      return {
+        name,
+        location
+      };
+    })
+    .filter((item): item is SpaceEnvironment => item !== null);
+
+  return items.length > 0 ? items : undefined;
 }
 
 function asObject(value: unknown): Record<string, unknown> {

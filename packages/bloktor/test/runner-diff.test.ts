@@ -66,6 +66,9 @@ function apiClient(targetComponents: Component[]): BloktorApiClient {
     async getDatasources() {
       return [];
     },
+    async getSpaceRoles() {
+      return [];
+    },
     async getWorkflows() {
       return [];
     },

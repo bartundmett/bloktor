@@ -26,6 +26,7 @@ export type DataRequirement =
   | "components"
   | "componentGroups"
   | "datasources"
+  | "spaceRoles"
   | "workflows"
   | "presets"
   | "spaces"
@@ -53,6 +54,7 @@ export interface RuleContext {
   components: Component[];
   componentGroups: ComponentGroup[];
   datasources?: Datasource[];
+  spaceRoles?: SpaceRole[];
   workflows?: Workflow[];
   presets?: Preset[];
   stories?: StorySummary[];
@@ -130,10 +132,17 @@ export interface SpaceData {
   id: number;
   name: string;
   region: string;
+  domain?: string;
+  environments?: SpaceEnvironment[];
   languages: Language[];
   defaultLanguage: string;
   hasMultiLanguage: boolean;
   plan: string;
+}
+
+export interface SpaceEnvironment {
+  name: string;
+  location: string;
 }
 
 export interface Language {
@@ -200,6 +209,12 @@ export interface Workflow {
   id: number;
   name: string;
   content_types?: string[];
+}
+
+export interface SpaceRole {
+  id: number;
+  name: string;
+  permissions: Record<string, unknown>;
 }
 
 export interface Preset {
@@ -276,6 +291,7 @@ export interface EngineDataSnapshot {
   components: Component[];
   componentGroups: ComponentGroup[];
   datasources?: Datasource[];
+  spaceRoles?: SpaceRole[];
   workflows?: Workflow[];
   presets?: Preset[];
   stories?: StorySummary[];
@@ -368,6 +384,7 @@ export interface BloktorApiClient {
   getComponents(spaceId: number): Promise<Component[]>;
   getComponentGroups(spaceId: number): Promise<ComponentGroup[]>;
   getDatasources(spaceId: number): Promise<Datasource[]>;
+  getSpaceRoles(spaceId: number): Promise<SpaceRole[]>;
   getWorkflows(spaceId: number): Promise<Workflow[]>;
   getPresets(spaceId: number): Promise<Preset[]>;
   getStories(spaceId: number): Promise<StorySummary[]>;

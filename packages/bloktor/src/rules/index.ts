@@ -1,5 +1,14 @@
 import type { BloktorPlugin } from "../core/types.js";
 
+import noEmptyDatasourcesRule from "./config/no-empty-datasources.js";
+import noOpenPermissionsRule from "./config/no-open-permissions.js";
+import noUnconstrainedAssetsRule from "./config/no-unconstrained-assets.js";
+import noUnrestrictedRichtextRule from "./config/no-unrestricted-richtext.js";
+import requireDatasourceDimensionRule from "./config/require-datasource-dimension.js";
+import requireLanguagesRule from "./config/require-languages.js";
+import requirePreviewUrlRule from "./config/require-preview-url.js";
+import requireRichtextToolbarRule from "./config/require-richtext-toolbar.js";
+import requireWorkflowRule from "./config/require-workflow.js";
 import maxNestingDepthRule from "./hierarchy/max-nesting-depth.js";
 import noCircularRefsRule from "./hierarchy/no-circular-refs.js";
 import noIsolatedNestablesRule from "./hierarchy/no-isolated-nestables.js";
@@ -29,7 +38,16 @@ export const BUILT_IN_RULES = {
   "naming/component-convention": componentConventionRule,
   "naming/field-convention": fieldConventionRule,
   "naming/no-generic-names": noGenericNamesRule,
-  "naming/require-display-name": requireDisplayNameRule
+  "naming/require-display-name": requireDisplayNameRule,
+  "config/require-preview-url": requirePreviewUrlRule,
+  "config/require-workflow": requireWorkflowRule,
+  "config/no-open-permissions": noOpenPermissionsRule,
+  "config/require-languages": requireLanguagesRule,
+  "config/no-empty-datasources": noEmptyDatasourcesRule,
+  "config/require-datasource-dimension": requireDatasourceDimensionRule,
+  "config/no-unconstrained-assets": noUnconstrainedAssetsRule,
+  "config/require-richtext-toolbar": requireRichtextToolbarRule,
+  "config/no-unrestricted-richtext": noUnrestrictedRichtextRule
 };
 
 export const builtInPlugin: BloktorPlugin = {
@@ -54,7 +72,16 @@ export const builtInPlugin: BloktorPlugin = {
         "naming/component-convention": ["warn", { convention: "snake_case" }],
         "naming/field-convention": ["warn", { convention: "snake_case" }],
         "naming/no-generic-names": "warn",
-        "naming/require-display-name": "warn"
+        "naming/require-display-name": "warn",
+        "config/require-preview-url": "warn",
+        "config/require-workflow": "warn",
+        "config/no-open-permissions": "error",
+        "config/require-languages": "warn",
+        "config/no-empty-datasources": "warn",
+        "config/require-datasource-dimension": "warn",
+        "config/no-unconstrained-assets": "warn",
+        "config/require-richtext-toolbar": "warn",
+        "config/no-unrestricted-richtext": "error"
       }
     }
   }

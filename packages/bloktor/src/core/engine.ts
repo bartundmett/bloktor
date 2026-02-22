@@ -133,13 +133,14 @@ async function loadRequiredData(
   spaceId: number,
   requirements: Set<string>
 ): Promise<EngineDataSnapshot> {
-  const [space, components, componentGroups, datasources, workflows, presets, stories] = await Promise.all([
+  const [space, components, componentGroups, datasources, spaceRoles, workflows, presets, stories] = await Promise.all([
     apiClient.getSpace(spaceId),
     requirements.has("components") ? apiClient.getComponents(spaceId) : Promise.resolve([]),
     requirements.has("componentGroups")
       ? apiClient.getComponentGroups(spaceId)
       : Promise.resolve([]),
     requirements.has("datasources") ? apiClient.getDatasources(spaceId) : Promise.resolve(undefined),
+    requirements.has("spaceRoles") ? apiClient.getSpaceRoles(spaceId) : Promise.resolve(undefined),
     requirements.has("workflows") ? apiClient.getWorkflows(spaceId) : Promise.resolve(undefined),
     requirements.has("presets") ? apiClient.getPresets(spaceId) : Promise.resolve(undefined),
     requirements.has("stories") ? apiClient.getStories(spaceId) : Promise.resolve(undefined)
@@ -150,6 +151,7 @@ async function loadRequiredData(
     components,
     componentGroups,
     datasources,
+    spaceRoles,
     workflows,
     presets,
     stories
