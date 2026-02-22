@@ -25,6 +25,12 @@ export interface StoryblokManagementApiClientOptions {
   region?: string;
   rateLimitMs?: number;
   fetchImpl?: typeof fetch;
+  retryMaxAttempts?: number;
+  retryBaseMs?: number;
+  retryMaxMs?: number;
+  retryJitterMs?: number;
+  sleepImpl?: (ms: number) => Promise<void>;
+  randomImpl?: () => number;
 }
 
 export class StoryblokManagementApiClient implements BloktorApiClient {
@@ -33,6 +39,12 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
   private readonly baseUrl: string;
   private readonly minIntervalMs: number;
   private readonly fetchImpl: typeof fetch;
+  private readonly retryMaxAttempts: number;
+  private readonly retryBaseMs: number;
+  private readonly retryMaxMs: number;
+  private readonly retryJitterMs: number;
+  private readonly sleepImpl: (ms: number) => Promise<void>;
+  private readonly randomImpl: () => number;
 
   private lastRequestAt = 0;
   private queue: Promise<void> = Promise.resolve();
@@ -44,6 +56,12 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
     this.baseUrl = REGION_BASE_URL[this.region] ?? REGION_BASE_URL.eu;
     this.minIntervalMs = options.rateLimitMs ?? 120;
     this.fetchImpl = options.fetchImpl ?? fetch;
+    this.retryMaxAttempts = normalizeRetryAttempts(options.retryMaxAttempts);
+    this.retryBaseMs = normalizeNonNegative(options.retryBaseMs, 200);
+    this.retryMaxMs = Math.max(this.retryBaseMs, normalizeNonNegative(options.retryMaxMs, 2000));
+    this.retryJitterMs = normalizeNonNegative(options.retryJitterMs, 100);
+    this.sleepImpl = options.sleepImpl ?? sleep;
+    this.randomImpl = options.randomImpl ?? Math.random;
 
     if (!this.token) {
       throw new Error("A Storyblok management token is required.");
@@ -390,41 +408,65 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
       url.searchParams.set(key, String(value));
     }
 
+    const headers: Record<string, string> = {
+      Authorization: this.token,
+      Accept: "application/json"
+    };
+
+    let body: string | undefined;
+    if (options?.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(options.body);
+    }
+
     return this.enqueue(async () => {
-      const headers: Record<string, string> = {
-        Authorization: this.token,
-        Accept: "application/json"
-      };
+      for (let attempt = 1; attempt <= this.retryMaxAttempts; attempt += 1) {
+        let response: Response;
+        try {
+          response = await this.fetchImpl(url, {
+            method,
+            headers,
+            body
+          });
+        } catch (error) {
+          if (attempt < this.retryMaxAttempts) {
+            await this.waitForRetryDelay(attempt);
+            continue;
+          }
 
-      let body: string | undefined;
-      if (options?.body !== undefined) {
-        headers["Content-Type"] = "application/json";
-        body = JSON.stringify(options.body);
+          const message = error instanceof Error ? error.message : String(error);
+          throw new Error(
+            `Storyblok API request failed after ${attempt} attempt${attempt === 1 ? "" : "s"} for ${url.pathname}: ${message}`
+          );
+        }
+
+        if (!response.ok) {
+          if (isRetryableStatusCode(response.status) && attempt < this.retryMaxAttempts) {
+            await this.waitForRetryDelay(attempt, response.headers.get("Retry-After"));
+            continue;
+          }
+
+          const responseBody = await response.text();
+          throw new Error(
+            `Storyblok API request failed (${response.status} ${response.statusText}) for ${url.pathname} after ${attempt} attempt${attempt === 1 ? "" : "s"}: ${responseBody}`
+          );
+        }
+
+        if (response.status === 204) {
+          return undefined as T;
+        }
+
+        const text = await response.text();
+        if (!text.trim()) {
+          return undefined as T;
+        }
+
+        return JSON.parse(text) as T;
       }
 
-      const response = await this.fetchImpl(url, {
-        method,
-        headers,
-        body
-      });
-
-      if (!response.ok) {
-        const responseBody = await response.text();
-        throw new Error(
-          `Storyblok API request failed (${response.status} ${response.statusText}) for ${url.pathname}: ${responseBody}`
-        );
-      }
-
-      if (response.status === 204) {
-        return undefined as T;
-      }
-
-      const text = await response.text();
-      if (!text.trim()) {
-        return undefined as T;
-      }
-
-      return JSON.parse(text) as T;
+      throw new Error(
+        `Storyblok API request failed for ${url.pathname} after ${this.retryMaxAttempts} attempts.`
+      );
     });
   }
 
@@ -475,6 +517,26 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
     );
 
     return result;
+  }
+
+  private async waitForRetryDelay(attempt: number, retryAfterHeader?: string | null): Promise<void> {
+    const retryAfterDelayMs = parseRetryAfterMs(retryAfterHeader);
+    const delayMs = retryAfterDelayMs ?? this.computeExponentialBackoffMs(attempt);
+    if (delayMs > 0) {
+      await this.sleepImpl(delayMs);
+    }
+  }
+
+  private computeExponentialBackoffMs(attempt: number): number {
+    if (this.retryBaseMs <= 0) {
+      return 0;
+    }
+
+    const exponent = Math.max(0, attempt - 1);
+    const baseDelay = Math.min(this.retryMaxMs, this.retryBaseMs * 2 ** exponent);
+    const jitter = this.retryJitterMs > 0 ? this.randomImpl() * this.retryJitterMs : 0;
+
+    return Math.min(this.retryMaxMs, baseDelay + jitter);
   }
 
   private async cached<T>(key: string, resolver: () => Promise<T>): Promise<T> {
@@ -734,6 +796,57 @@ function toBoolean(value: unknown): boolean {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function normalizeRetryAttempts(value: number | undefined): number {
+  if (value === undefined) {
+    return 4;
+  }
+
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`retryMaxAttempts must be an integer >= 1. Received: ${value}`);
+  }
+
+  return value;
+}
+
+function normalizeNonNegative(value: number | undefined, fallback: number): number {
+  if (value === undefined) {
+    return fallback;
+  }
+
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`Retry delay values must be >= 0. Received: ${value}`);
+  }
+
+  return value;
+}
+
+function parseRetryAfterMs(value: string | null | undefined): number | null {
+  if (!value) {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const asSeconds = Number(trimmed);
+  if (Number.isFinite(asSeconds)) {
+    return Math.max(0, Math.round(asSeconds * 1000));
+  }
+
+  const asDate = Date.parse(trimmed);
+  if (Number.isNaN(asDate)) {
+    return null;
+  }
+
+  return Math.max(0, asDate - Date.now());
+}
+
+function isRetryableStatusCode(status: number): boolean {
+  return status === 429 || (status >= 500 && status < 600);
 }
 
 function expectComponent(
