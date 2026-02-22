@@ -26,6 +26,7 @@ interface BaseCase {
   stories?: StorySummary[];
   options?: Record<string, unknown>;
   settings?: Record<string, unknown>;
+  compareWith?: RuleContext["compareWith"];
 }
 
 interface InvalidCase extends BaseCase {
@@ -141,7 +142,8 @@ export class RuleTester {
       stories: testCase.stories,
       options: testCase.options ?? {},
       api: createNoopApi(),
-      settings: testCase.settings ?? {}
+      settings: testCase.settings ?? {},
+      compareWith: testCase.compareWith ?? {}
     };
   }
 }

@@ -189,7 +189,8 @@ function context(input: {
         return [];
       }
     },
-    settings: {}
+    settings: {},
+    compareWith: {}
   };
 }
 

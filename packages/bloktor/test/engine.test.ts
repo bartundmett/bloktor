@@ -57,9 +57,77 @@ describe("engine", () => {
     expect(result.findings).toHaveLength(0);
     expect(result.counts.warn).toBe(0);
   });
+
+  it("passes compareWith config to drift rules", async () => {
+    const config: ResolvedBloktorConfig = {
+      region: "eu",
+      rules: {
+        "drift/cross-space-components": "error"
+      },
+      plugins: {},
+      settings: {},
+      ignore: [],
+      compareWith: {
+        production: {
+          space: 2
+        }
+      }
+    };
+
+    const apiClient = createApiClient({
+      bySpace: {
+        1: [
+          {
+            id: 1,
+            name: "article",
+            display_name: "Article",
+            schema: {
+              body: { type: "richtext", pos: 0 }
+            },
+            is_root: true,
+            is_nestable: false,
+            component_group_uuid: null,
+            component_group_name: null,
+            preset_ids: [],
+            created_at: "",
+            updated_at: ""
+          }
+        ],
+        2: [
+          {
+            id: 1,
+            name: "article",
+            display_name: "Article",
+            schema: {
+              body: { type: "text", pos: 0 }
+            },
+            is_root: true,
+            is_nestable: false,
+            component_group_uuid: null,
+            component_group_name: null,
+            preset_ids: [],
+            created_at: "",
+            updated_at: ""
+          }
+        ]
+      }
+    });
+
+    const result = await runEngine({
+      config,
+      spaceId: 1,
+      region: "eu",
+      apiClient
+    });
+
+    expect(result.findings).toHaveLength(1);
+    expect(result.findings[0]?.ruleId).toBe("drift/cross-space-components");
+  });
 });
 
-function createApiClient(): BloktorApiClient {
+function createApiClient(input?: {
+  bySpace?: Record<number, Awaited<ReturnType<BloktorApiClient["getComponents"]>>>;
+}): BloktorApiClient {
   return {
     async getSpace() {
       return {
@@ -72,7 +140,11 @@ function createApiClient(): BloktorApiClient {
         plan: "enterprise"
       };
     },
-    async getComponents() {
+    async getComponents(spaceId: number) {
+      if (input?.bySpace?.[spaceId]) {
+        return input.bySpace[spaceId];
+      }
+
       return [
         {
           id: 1,

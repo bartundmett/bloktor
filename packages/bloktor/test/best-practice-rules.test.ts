@@ -218,7 +218,8 @@ function context(input: {
     componentGroups: input.componentGroups ?? [],
     options: input.options ?? {},
     api: apiClient(input.components, input.componentGroups ?? []),
-    settings: {}
+    settings: {},
+    compareWith: {}
   };
 }
 

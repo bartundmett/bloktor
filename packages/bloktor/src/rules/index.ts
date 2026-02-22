@@ -18,6 +18,10 @@ import preferNestableForReuseRule from "./best-practice/prefer-nestable-for-reus
 import requireBlokGroupRule from "./best-practice/require-blok-group.js";
 import requireBlokMinMaxRule from "./best-practice/require-blok-min-max.js";
 import requireTabStructureRule from "./best-practice/require-tab-structure.js";
+import crossSpaceComponentsRule from "./drift/cross-space-components.js";
+import crossSpaceDatasourcesRule from "./drift/cross-space-datasources.js";
+import crossSpaceRolesRule from "./drift/cross-space-roles.js";
+import crossSpaceWorkflowsRule from "./drift/cross-space-workflows.js";
 import maxNestingDepthRule from "./hierarchy/max-nesting-depth.js";
 import noCircularRefsRule from "./hierarchy/no-circular-refs.js";
 import noIsolatedNestablesRule from "./hierarchy/no-isolated-nestables.js";
@@ -65,7 +69,11 @@ export const BUILT_IN_RULES = {
   "best-practice/no-single-field-bloks": noSingleFieldBloksRule,
   "best-practice/prefer-nestable-for-reuse": preferNestableForReuseRule,
   "best-practice/no-text-for-richtext": noTextForRichtextRule,
-  "best-practice/group-related-fields": groupRelatedFieldsRule
+  "best-practice/group-related-fields": groupRelatedFieldsRule,
+  "drift/cross-space-components": crossSpaceComponentsRule,
+  "drift/cross-space-datasources": crossSpaceDatasourcesRule,
+  "drift/cross-space-roles": crossSpaceRolesRule,
+  "drift/cross-space-workflows": crossSpaceWorkflowsRule
 };
 
 const RECOMMENDED_RULES: Record<string, RuleSetting> = {

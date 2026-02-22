@@ -62,6 +62,7 @@ export interface RuleContext {
   options: Record<string, unknown>;
   api: BloktorApiClient;
   settings: Record<string, unknown>;
+  compareWith: Record<string, SpaceReference>;
 }
 
 export interface Finding {

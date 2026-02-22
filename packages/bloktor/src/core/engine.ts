@@ -100,7 +100,8 @@ export async function runEngine(input: EngineRunInput): Promise<CheckRunResult> 
       ...data,
       options,
       api: apiClient,
-      settings: config.settings
+      settings: config.settings,
+      compareWith: config.compareWith
     });
 
     for (const finding of rawFindings) {
