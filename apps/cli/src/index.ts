@@ -54,6 +54,7 @@ program
     collect,
     []
   )
+  .option("--fail-on <policy>", "none|error|warning", "error")
   .option("--limit <number>", "Number of findings to show in terminal format", "12")
   .option("--format <format>", "terminal|json", "terminal")
   .action(async (options) => {

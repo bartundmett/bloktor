@@ -7,6 +7,7 @@ export interface DiagnoseCommandOptions {
   region?: string;
   token?: string;
   rule?: string[];
+  failOn?: string;
   format?: "terminal" | "json";
   limit?: string;
 }
@@ -14,6 +15,7 @@ export interface DiagnoseCommandOptions {
 export async function handleDiagnoseCommand(options: DiagnoseCommandOptions): Promise<number> {
   const ruleOverrides = combineRuleOverrides(options.rule ?? []);
   const limit = parseOptionalLimit(options.limit);
+  const failOn = parseFailPolicy(options.failOn);
 
   const result = await diagnose({
     configPath: options.config,
@@ -26,15 +28,16 @@ export async function handleDiagnoseCommand(options: DiagnoseCommandOptions): Pr
   if (options.format === "json") {
     console.log(JSON.stringify(result, null, 2));
   } else {
-    console.log(formatTerminalDiagnose(result, limit));
+    console.log(formatTerminalDiagnose(result, limit, failOn));
   }
 
-  return result.summary.errors > 0 ? 1 : 0;
+  return evaluateFailPolicy(result, failOn);
 }
 
 function formatTerminalDiagnose(
   result: Awaited<ReturnType<typeof diagnose>>,
-  findingLimit: number
+  findingLimit: number,
+  failOn: FailPolicy
 ): string {
   const lines: string[] = [];
 
@@ -43,6 +46,7 @@ function formatTerminalDiagnose(
   lines.push(
     `Summary: ${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.info} info (${result.summary.total} total) | active rules ${result.summary.activeRules}`
   );
+  lines.push(`Fail policy: ${failOn}`);
   lines.push(
     `Baseline cache: ${result.baselineCache.path} (${result.baselineCache.exists ? "found" : "missing"})`
   );
@@ -93,6 +97,30 @@ function parseOptionalLimit(value: string | undefined): number {
   }
 
   return parsed;
+}
+
+type FailPolicy = "none" | "error" | "warning";
+
+function parseFailPolicy(value: string | undefined): FailPolicy {
+  const normalized = (value ?? "error").trim().toLowerCase();
+
+  if (normalized === "none" || normalized === "error" || normalized === "warning") {
+    return normalized;
+  }
+
+  throw new Error(`--fail-on must be one of: none|error|warning. Received: ${value}`);
+}
+
+function evaluateFailPolicy(result: Awaited<ReturnType<typeof diagnose>>, failOn: FailPolicy): number {
+  if (failOn === "none") {
+    return 0;
+  }
+
+  if (failOn === "error") {
+    return result.summary.errors > 0 ? 1 : 0;
+  }
+
+  return result.summary.errors > 0 || result.summary.warnings > 0 ? 1 : 0;
 }
 
 function combineRuleOverrides(ruleFlags: string[]): Record<string, RuleSetting> {
