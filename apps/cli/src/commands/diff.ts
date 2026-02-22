@@ -1,7 +1,7 @@
 import { runDiff } from "@bloktor/core";
 import type { DiffClassification } from "@bloktor/core";
 
-import { parseOptionalRegion, parseOptionalSpace } from "./options.js";
+import { parseOptionalRegion, parseOptionalSpace, parseTerminalOrJsonFormat } from "./options.js";
 
 export interface DiffCommandOptions {
   space?: string;
@@ -15,6 +15,7 @@ export interface DiffCommandOptions {
 }
 
 export async function handleDiffCommand(options: DiffCommandOptions): Promise<number> {
+  const format = parseTerminalOrJsonFormat(options.format);
   const result = await runDiff({
     spaceId: parseOptionalSpace(options.space),
     source: options.source,
@@ -25,7 +26,7 @@ export async function handleDiffCommand(options: DiffCommandOptions): Promise<nu
     writeCache: options.writeCache,
   });
 
-  if (options.format === "json") {
+  if (format === "json") {
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.log(formatTerminalDiff(result));

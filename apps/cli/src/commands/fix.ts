@@ -19,7 +19,12 @@ import {
   type InteractiveFixItem,
   type InteractiveSkipItem,
 } from "./fix-interactive-helpers.js";
-import { parseOptionalRegion, parseOptionalSpace, type StoryblokRegion } from "./options.js";
+import {
+  parseOptionalRegion,
+  parseOptionalSpace,
+  parseTerminalOrJsonFormat,
+  type StoryblokRegion,
+} from "./options.js";
 
 export interface FixCommandOptions {
   space?: string;
@@ -38,7 +43,8 @@ export async function handleFixCommand(options: FixCommandOptions): Promise<numb
   const dryRun = options.dryRun === true ? true : !options.apply;
   const spaceId = parseOptionalSpace(options.space);
   const region = parseOptionalRegion(options.region);
-  const interactive = shouldRunInteractive(options);
+  const format = parseTerminalOrJsonFormat(options.format);
+  const interactive = shouldRunInteractive(options, format);
 
   if (interactive) {
     return runInteractiveFix(options, dryRun, spaceId, region);
@@ -54,7 +60,7 @@ export async function handleFixCommand(options: FixCommandOptions): Promise<numb
     migrationsDir: options.migrationsDir,
   });
 
-  if (options.format === "json") {
+  if (format === "json") {
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.log(formatTerminalFix(result));
@@ -302,8 +308,8 @@ function formatInteractiveSummary(input: {
   return lines.join("\n");
 }
 
-function shouldRunInteractive(options: FixCommandOptions): boolean {
-  if (options.format === "json") {
+function shouldRunInteractive(options: FixCommandOptions, format: "terminal" | "json"): boolean {
+  if (format === "json") {
     return false;
   }
 

@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-02-22
+
 ### Added
 
 - Initial monorepo foundation with `bloktor` CLI and `@bloktor/core`

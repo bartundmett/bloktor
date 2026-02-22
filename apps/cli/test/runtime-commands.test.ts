@@ -292,6 +292,15 @@ describe("diagnose command runtime", () => {
       }),
     ).rejects.toThrow("--fail-on must be one of: none|error|warning");
   });
+
+  it("rejects invalid format values", async () => {
+    await expect(
+      handleDiagnoseCommand({
+        format: "xml" as unknown as "terminal",
+      }),
+    ).rejects.toThrow('Unknown --format "xml". Available: terminal, json');
+    expect(mocks.diagnose).not.toHaveBeenCalled();
+  });
 });
 
 describe("diff command runtime", () => {
@@ -393,6 +402,15 @@ describe("diff command runtime", () => {
         space: "-5",
       }),
     ).rejects.toThrow("--space must be a positive integer");
+  });
+
+  it("rejects invalid format values", async () => {
+    await expect(
+      handleDiffCommand({
+        format: "xml" as unknown as "terminal",
+      }),
+    ).rejects.toThrow('Unknown --format "xml". Available: terminal, json');
+    expect(mocks.runDiff).not.toHaveBeenCalled();
   });
 });
 
@@ -502,6 +520,15 @@ describe("fix command runtime", () => {
 
     expect(exitCode).toBe(0);
   });
+
+  it("rejects invalid format values", async () => {
+    await expect(
+      handleFixCommand({
+        format: "xml" as unknown as "terminal",
+      }),
+    ).rejects.toThrow('Unknown --format "xml". Available: terminal, json');
+    expect(mocks.runFix).not.toHaveBeenCalled();
+  });
 });
 
 describe("init command runtime", () => {
@@ -598,6 +625,15 @@ describe("list-rules command runtime", () => {
     expect(printed).toContain("plugin=bloktor-plugin-acme");
     expect(printed).toContain('configured=["error",{"mode":"strict"}]');
   });
+
+  it("rejects invalid format values", async () => {
+    await expect(
+      handleListRulesCommand({
+        format: "xml" as unknown as "terminal",
+      }),
+    ).rejects.toThrow('Unknown --format "xml". Available: terminal, json');
+    expect(mocks.listRules).not.toHaveBeenCalled();
+  });
 });
 
 describe("snapshot command runtime", () => {
@@ -665,6 +701,34 @@ describe("snapshot command runtime", () => {
 
   it("requires --file for snapshot inspect", async () => {
     await expect(handleSnapshotInspectCommand({})).rejects.toThrow("--file is required.");
+  });
+
+  it("rejects invalid format values for snapshot write", async () => {
+    await expect(
+      handleSnapshotCommand({
+        format: "xml" as unknown as "terminal",
+      }),
+    ).rejects.toThrow('Unknown --format "xml". Available: terminal, json');
+    expect(mocks.runSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid format values for snapshot list", async () => {
+    await expect(
+      handleSnapshotListCommand({
+        format: "xml" as unknown as "terminal",
+      }),
+    ).rejects.toThrow('Unknown --format "xml". Available: terminal, json');
+    expect(mocks.runSnapshotList).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid format values for snapshot inspect", async () => {
+    await expect(
+      handleSnapshotInspectCommand({
+        file: "/tmp/snaps/space-3.json",
+        format: "xml" as unknown as "terminal",
+      }),
+    ).rejects.toThrow('Unknown --format "xml". Available: terminal, json');
+    expect(mocks.runSnapshotInspect).not.toHaveBeenCalled();
   });
 
   it("prints terminal snapshot inspect output", async () => {

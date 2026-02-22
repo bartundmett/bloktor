@@ -1,6 +1,6 @@
 import { runSnapshot, runSnapshotInspect, runSnapshotList } from "@bloktor/core";
 
-import { parseOptionalRegion, parseOptionalSpace } from "./options.js";
+import { parseOptionalRegion, parseOptionalSpace, parseTerminalOrJsonFormat } from "./options.js";
 
 export interface SnapshotCommandOptions {
   space?: string;
@@ -12,6 +12,7 @@ export interface SnapshotCommandOptions {
 }
 
 export async function handleSnapshotCommand(options: SnapshotCommandOptions): Promise<number> {
+  const format = parseTerminalOrJsonFormat(options.format);
   const result = await runSnapshot({
     spaceId: parseOptionalSpace(options.space),
     configPath: options.config,
@@ -20,7 +21,7 @@ export async function handleSnapshotCommand(options: SnapshotCommandOptions): Pr
     outPath: options.out,
   });
 
-  if (options.format === "json") {
+  if (format === "json") {
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.log(formatTerminalSnapshot(result));
@@ -37,12 +38,13 @@ export interface SnapshotListCommandOptions {
 export async function handleSnapshotListCommand(
   options: SnapshotListCommandOptions,
 ): Promise<number> {
+  const format = parseTerminalOrJsonFormat(options.format);
   const result = await runSnapshotList({
     cwd: process.cwd(),
     dirPath: options.dir,
   });
 
-  if (options.format === "json") {
+  if (format === "json") {
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.log(formatTerminalSnapshotList(result));
@@ -62,13 +64,14 @@ export async function handleSnapshotInspectCommand(
   if (!options.file) {
     throw new Error("--file is required.");
   }
+  const format = parseTerminalOrJsonFormat(options.format);
 
   const result = await runSnapshotInspect({
     cwd: process.cwd(),
     filePath: options.file,
   });
 
-  if (options.format === "json") {
+  if (format === "json") {
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.log(formatTerminalSnapshotInspect(result));

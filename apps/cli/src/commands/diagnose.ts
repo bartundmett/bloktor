@@ -1,7 +1,7 @@
 import { diagnose, parseInlineRuleOverride } from "@bloktor/core";
 import type { FailPolicy, RuleSetting } from "@bloktor/core";
 
-import { parseOptionalRegion, parseOptionalSpace } from "./options.js";
+import { parseOptionalRegion, parseOptionalSpace, parseTerminalOrJsonFormat } from "./options.js";
 
 export interface DiagnoseCommandOptions {
   space?: string;
@@ -18,6 +18,7 @@ export async function handleDiagnoseCommand(options: DiagnoseCommandOptions): Pr
   const ruleOverrides = combineRuleOverrides(options.rule ?? []);
   const limit = parseOptionalLimit(options.limit);
   const failOn = parseFailPolicy(options.failOn);
+  const format = parseTerminalOrJsonFormat(options.format);
 
   const result = await diagnose({
     configPath: options.config,
@@ -28,7 +29,7 @@ export async function handleDiagnoseCommand(options: DiagnoseCommandOptions): Pr
     failOn,
   });
 
-  if (options.format === "json") {
+  if (format === "json") {
     console.log(JSON.stringify(result, null, 2));
   } else {
     console.log(formatTerminalDiagnose(result, limit));

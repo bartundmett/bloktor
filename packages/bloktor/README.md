@@ -29,5 +29,5 @@ const result = await runCheck({
 
 ## Documentation
 
-- Root docs index: https://github.com/bloktor/bloktor/blob/main/docs/README.md
-- Output contracts: https://github.com/bloktor/bloktor/blob/main/docs/CONTRACTS.md
+- Root docs index: https://github.com/bartundmett/bloktor/blob/main/docs/README.md
+- Output contracts: https://github.com/bartundmett/bloktor/blob/main/docs/CONTRACTS.md

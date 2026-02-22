@@ -103,6 +103,31 @@ describe("cli process smoke", () => {
     expect(result.stderr).toContain("bloktor failed:");
     expect(result.stderr).toContain("--region must be one of: eu|us|ca|ap");
   });
+
+  it("returns non-zero and prints error for invalid snapshot list format", async () => {
+    const result = await runCli(["snapshot", "list", "--format", "xml"]);
+
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("bloktor failed:");
+    expect(result.stderr).toContain('Unknown --format "xml". Available: terminal, json');
+  });
+
+  it("prints json for snapshot list when --format json is provided", async () => {
+    const tempDir = await createTempDir();
+    const result = await runCli(["snapshot", "list", "--dir", tempDir, "--format", "json"]);
+
+    expect(result.code).toBe(0);
+    expect(() => JSON.parse(result.stdout)).not.toThrow();
+
+    const parsed = JSON.parse(result.stdout) as {
+      directory: string;
+      snapshots: unknown[];
+      warnings: unknown[];
+    };
+    expect(parsed.directory).toBe(tempDir);
+    expect(Array.isArray(parsed.snapshots)).toBe(true);
+    expect(Array.isArray(parsed.warnings)).toBe(true);
+  });
 });
 
 interface CliResult {

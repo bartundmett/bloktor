@@ -129,8 +129,9 @@ snapshotCommand
   .description("List local snapshots from .bloktor/snapshots.")
   .option("--dir <path>", "Snapshot directory (default: .bloktor/snapshots)")
   .option("--format <format>", "terminal|json", "terminal")
-  .action(async (options) => {
-    process.exitCode = await handleSnapshotListCommand(options);
+  .action(async (options, command) => {
+    const format = command.parent?.opts()?.format;
+    process.exitCode = await handleSnapshotListCommand({ ...options, format });
   });
 
 snapshotCommand
@@ -138,8 +139,9 @@ snapshotCommand
   .description("Show snapshot details for a file.")
   .requiredOption("--file <path>", "Snapshot file path")
   .option("--format <format>", "terminal|json", "terminal")
-  .action(async (options) => {
-    process.exitCode = await handleSnapshotInspectCommand(options);
+  .action(async (options, command) => {
+    const format = command.parent?.opts()?.format;
+    process.exitCode = await handleSnapshotInspectCommand({ ...options, format });
   });
 
 program

@@ -1,14 +1,17 @@
 import { listRules } from "@bloktor/core";
 
+import { parseTerminalOrJsonFormat } from "./options.js";
+
 export interface ListRulesCommandOptions {
   config?: string;
   format?: "terminal" | "json";
 }
 
 export async function handleListRulesCommand(options: ListRulesCommandOptions): Promise<void> {
+  const format = parseTerminalOrJsonFormat(options.format);
   const rules = await listRules({ configPath: options.config });
 
-  if (options.format === "json") {
+  if (format === "json") {
     console.log(JSON.stringify(rules, null, 2));
     return;
   }

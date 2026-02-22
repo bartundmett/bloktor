@@ -1,6 +1,7 @@
 export const STORYBLOK_REGIONS = ["eu", "us", "ca", "ap"] as const;
 
 export type StoryblokRegion = (typeof STORYBLOK_REGIONS)[number];
+export type TerminalOrJsonFormat = "terminal" | "json";
 
 export function parseOptionalSpace(value: string | undefined): number | undefined {
   return parseOptionalPositiveInteger(value, "--space");
@@ -17,6 +18,16 @@ export function parseOptionalRegion(value: string | undefined): StoryblokRegion 
   }
 
   throw new Error(`--region must be one of: ${STORYBLOK_REGIONS.join("|")}. Received: ${value}`);
+}
+
+export function parseTerminalOrJsonFormat(value: string | undefined): TerminalOrJsonFormat {
+  const format = (value ?? "terminal").trim().toLowerCase();
+
+  if (format === "terminal" || format === "json") {
+    return format;
+  }
+
+  throw new Error(`Unknown --format "${value}". Available: terminal, json`);
 }
 
 function parseOptionalPositiveInteger(value: string | undefined, flag: string): number | undefined {
