@@ -19,6 +19,11 @@ Process:
    - `bloktor-config-strict`
 4. Start with `dry_run=true`, then re-run with `dry_run=false`.
 
+Notes:
+
+- `dry_run=true` no longer requires `NPM_TOKEN` and is safe for rehearsal.
+- `dry_run=false` requires `NPM_TOKEN` and publishes with provenance.
+
 ## check-action tags
 
 Manual tag workflow: `.github/workflows/release-check-action.yml`.
@@ -36,6 +41,11 @@ Consumer usage:
     space: ${{ secrets.STORYBLOK_SPACE_ID }}
     token: ${{ secrets.STORYBLOK_OAUTH_TOKEN }}
 ```
+
+Release flow:
+
+1. Run workflow with `dry_run=true` first to validate tags and selftests.
+2. Re-run with the same `version_tag`/`major_tag` and `dry_run=false` to push tags.
 
 ## Machine output contracts
 

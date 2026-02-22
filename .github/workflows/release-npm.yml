@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ -z "${NODE_AUTH_TOKEN}" ]]; then
+          if [[ "${DRY_RUN}" != "true" && -z "${NODE_AUTH_TOKEN}" ]]; then
             echo "Missing NPM_TOKEN secret." >&2
             exit 2
           fi
@@ -63,6 +63,10 @@ jobs:
           flags=(--tag "${NPM_TAG}")
           if [[ "${DRY_RUN}" == "true" ]]; then
             flags+=(--dry-run)
+            echo "Running npm publish dry-run for ${PACKAGE_NAME}."
+          else
+            flags+=(--provenance)
+            echo "Publishing ${PACKAGE_NAME} to npm."
           fi
 
           if [[ "${PACKAGE_NAME}" == @* ]]; then

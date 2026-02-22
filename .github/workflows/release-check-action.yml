@@ -12,6 +12,11 @@ on:
         required: true
         default: check-action-v1
         type: string
+      dry_run:
+        description: "Validate and preview tag operations without pushing tags."
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   contents: write
@@ -59,6 +64,7 @@ jobs:
         env:
           VERSION_TAG: ${{ inputs.version_tag }}
           MAJOR_TAG: ${{ inputs.major_tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
         shell: bash
         run: |
           set -euo pipefail
@@ -66,6 +72,12 @@ jobs:
           if git rev-parse "${VERSION_TAG}" >/dev/null 2>&1; then
             echo "Tag ${VERSION_TAG} already exists. Use a new version tag." >&2
             exit 2
+          fi
+
+          if [[ "${DRY_RUN}" == "true" ]]; then
+            echo "Dry-run: would create ${VERSION_TAG} and move ${MAJOR_TAG}."
+            echo "Dry-run: no tags were created or pushed."
+            exit 0
           fi
 
           git config user.name "github-actions[bot]"
