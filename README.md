@@ -168,11 +168,9 @@ export default defineConfig({
 - [Docs Index](docs/README.md)
 - [Getting Started](docs/getting-started.md)
 - [Configuration](docs/configuration.md)
-- [Extensions](docs/extensions.md)
+- [Rule Reference](docs/rules.md)
 - [Workflows](docs/workflows.md)
-- [Output Contracts](docs/CONTRACTS.md)
-- [Release Process](docs/RELEASING.md)
-- [Concept Docs (Internal)](concept/)
+- [Extensions](docs/extensions.md)
 
 ## Monorepo
 
@@ -182,7 +180,6 @@ This repository is the foundation for the broader Bloktor product family:
 - `packages/bloktor` (`@bloktor/core`): core engine, APIs, reporters, testing utils
 - `packages/config-recommended`: official recommended config package
 - `packages/config-strict`: official strict config package
-- `apps/macos`: reserved for future native macOS app
 
 For maintainers:
 

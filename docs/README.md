@@ -7,22 +7,19 @@ Bloktor is a Storyblok quality and governance toolkit:
 - auto-fix selected findings
 - run locally, in CI, and from programmatic APIs
 
-This repository is a monorepo with shared core logic for:
-
-- the CLI package (`bloktor`)
-- reusable core APIs (`@bloktor/core`)
-- future products like the macOS app (`/apps/macos`)
-
 ## Documentation map
 
-- [Getting started](./getting-started.md): install, initialize config, run first checks
+- [Getting started](./getting-started.md): install, authenticate, run first checks
 - [Configuration](./configuration.md): config file formats, fields, merge behavior, examples
-- [Extensions](./extensions.md): writing custom rules, plugins, and shareable configs
+- [Rule Reference](./rules.md): all 39 built-in rules with options and preset settings
 - [Workflows](./workflows.md): practical local + CI usage patterns
+- [Extensions](./extensions.md): writing custom rules, plugins, and shareable configs
 
-## Related references
+## Maintainer references
 
-- [Root README](../README.md): monorepo and package overview
 - [Output contracts](./CONTRACTS.md): machine-readable schema compatibility policy
 - [Release process](./RELEASING.md): publish and release workflows
-- [Concept docs (internal)](../concept/): working notes and vision artifacts
+
+## See also
+
+- [Root README](../README.md): monorepo and package overview

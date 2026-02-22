@@ -1,5 +1,7 @@
 # Extensions (Plugins and Rules)
 
+> Before writing a custom rule, check the [Rule Reference](./rules.md) — Bloktor ships 39 built-in rules that cover most common schema, naming, config, and drift checks.
+
 Bloktor extensibility follows three building blocks:
 
 - `rule`: one check (optional fixer)
@@ -182,4 +184,4 @@ export default defineConfig({
 - config package names: `bloktor-config-<name>` or `@scope/bloktor-config-<name>`
 - publish with `npm publish --dry-run` before real release
 
-For internal concept-level background, see [concept docs](../concept/).
+For internal background, see the maintainer references in the [docs index](./README.md).

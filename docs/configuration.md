@@ -90,6 +90,8 @@ Inline override from CLI:
 npx bloktor check --rule schema/no-untyped-bloks=off
 ```
 
+See the [Rule Reference](./rules.md) for all available rules, options, and preset defaults.
+
 ## Extends behavior
 
 `extends` accepts:
@@ -137,4 +139,4 @@ In JSON config:
 - `"extends": ["recommended"]`
 - `"extends": ["strict"]`
 
-See also [Extensions](./extensions.md) for plugin and custom rule wiring.
+See the [Rule Reference](./rules.md) for what each preset includes. See also [Extensions](./extensions.md) for plugin and custom rule wiring.
