@@ -1,10 +1,10 @@
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { runSnapshot } from "../src/core/runner.js";
+import { runSnapshot, runSnapshotInspect, runSnapshotList } from "../src/core/runner.js";
 import type { BloktorApiClient, Component } from "../src/core/types.js";
 
 describe("runSnapshot", () => {
@@ -51,6 +51,99 @@ describe("runSnapshot", () => {
 
     expect(result.snapshotPath).toBe(expectedPath);
     expect(JSON.parse(raw).space.id).toBe(5);
+  });
+
+  it("lists snapshots from default directory", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-snapshot-list-"));
+
+    await runSnapshot({
+      cwd,
+      spaceId: 9,
+      apiClient: apiClient([component("page")])
+    });
+
+    await runSnapshot({
+      cwd,
+      spaceId: 2,
+      apiClient: apiClient([component("article")])
+    });
+
+    const listed = await runSnapshotList({ cwd });
+
+    expect(listed.directory).toBe(resolve(cwd, ".bloktor", "snapshots"));
+    expect(listed.snapshots).toHaveLength(2);
+    expect(listed.snapshots[0]?.name).toBe("space-2.json");
+    expect(listed.snapshots[0]?.space?.id).toBe(2);
+    expect(listed.snapshots[1]?.name).toBe("space-9.json");
+    expect(listed.snapshots[1]?.space?.id).toBe(9);
+  });
+
+  it("returns empty list when snapshot directory does not exist", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-snapshot-empty-"));
+
+    const listed = await runSnapshotList({ cwd });
+
+    expect(listed.snapshots).toEqual([]);
+  });
+
+  it("inspects snapshot file and returns component overview", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-snapshot-inspect-"));
+    const snapshotPath = resolve(cwd, ".bloktor", "snapshots", "space-11.json");
+    await mkdir(resolve(cwd, ".bloktor", "snapshots"), { recursive: true });
+
+    await writeFile(
+      snapshotPath,
+      JSON.stringify(
+        {
+          generatedAt: "2026-02-22T10:00:00.000Z",
+          space: {
+            id: 11,
+            name: "Target",
+            region: "eu"
+          },
+          components: [
+            component("teaser", {
+              schema: {
+                title: { type: "text", pos: 0 }
+              }
+            }),
+            component("page", {
+              is_root: true,
+              schema: {
+                body: { type: "bloks", pos: 0 },
+                title: { type: "text", pos: 1 }
+              }
+            })
+          ]
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+
+    const inspected = await runSnapshotInspect({
+      cwd,
+      filePath: ".bloktor/snapshots/space-11.json"
+    });
+
+    expect(inspected.path).toBe(snapshotPath);
+    expect(inspected.space?.id).toBe(11);
+    expect(inspected.componentCount).toBe(2);
+    expect(inspected.components).toEqual([
+      {
+        name: "page",
+        fieldCount: 2,
+        isRoot: true,
+        isNestable: true
+      },
+      {
+        name: "teaser",
+        fieldCount: 1,
+        isRoot: false,
+        isNestable: true
+      }
+    ]);
   });
 });
 

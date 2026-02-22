@@ -476,6 +476,50 @@ export interface RunSnapshotResult {
   componentCount: number;
 }
 
+export interface RunSnapshotListOptions {
+  cwd?: string;
+  dirPath?: string;
+}
+
+export interface SnapshotListItem {
+  name: string;
+  path: string;
+  generatedAt?: string;
+  space?: {
+    id: number;
+    name: string;
+    region: string;
+  };
+  componentCount: number;
+}
+
+export interface RunSnapshotListResult {
+  directory: string;
+  snapshots: SnapshotListItem[];
+}
+
+export interface RunSnapshotInspectOptions {
+  cwd?: string;
+  filePath: string;
+}
+
+export interface RunSnapshotInspectResult {
+  path: string;
+  generatedAt?: string;
+  space?: {
+    id: number;
+    name: string;
+    region: string;
+  };
+  componentCount: number;
+  components: Array<{
+    name: string;
+    fieldCount: number;
+    isRoot: boolean;
+    isNestable: boolean;
+  }>;
+}
+
 export interface BloktorApiClient {
   getSpace(spaceId: number): Promise<SpaceData>;
   getComponents(spaceId: number): Promise<Component[]>;

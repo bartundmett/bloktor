@@ -49,6 +49,12 @@ bloktor diff --space 12345
 
 # Write a snapshot directly (without running a diff)
 bloktor snapshot --space 12345
+
+# List snapshots
+bloktor snapshot list
+
+# Inspect one snapshot
+bloktor snapshot inspect --file .bloktor/snapshots/space-12345.json
 ```
 
 The drift checks (`drift/schema-git-sync` and `drift/require-migration-for-breaking`)

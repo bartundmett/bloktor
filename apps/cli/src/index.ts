@@ -8,7 +8,11 @@ import { handleDiffCommand } from "./commands/diff.js";
 import { handleFixCommand } from "./commands/fix.js";
 import { handleInitCommand } from "./commands/init.js";
 import { handleListRulesCommand } from "./commands/list-rules.js";
-import { handleSnapshotCommand } from "./commands/snapshot.js";
+import {
+  handleSnapshotCommand,
+  handleSnapshotInspectCommand,
+  handleSnapshotListCommand
+} from "./commands/snapshot.js";
 
 const program = new Command();
 
@@ -74,7 +78,7 @@ program
     process.exitCode = await handleDiffCommand(options);
   });
 
-program
+const snapshotCommand = program
   .command("snapshot")
   .description("Schreibt einen lokalen Schema-Snapshot in .bloktor/snapshots.")
   .option("--space <id>", "Storyblok space id")
@@ -85,6 +89,24 @@ program
   .option("--format <format>", "terminal|json", "terminal")
   .action(async (options) => {
     process.exitCode = await handleSnapshotCommand(options);
+  });
+
+snapshotCommand
+  .command("list")
+  .description("Listet lokale Snapshots aus .bloktor/snapshots.")
+  .option("--dir <path>", "Snapshot directory (default: .bloktor/snapshots)")
+  .option("--format <format>", "terminal|json", "terminal")
+  .action(async (options) => {
+    process.exitCode = await handleSnapshotListCommand(options);
+  });
+
+snapshotCommand
+  .command("inspect")
+  .description("Zeigt Snapshot-Details für eine Datei.")
+  .requiredOption("--file <path>", "Snapshot file path")
+  .option("--format <format>", "terminal|json", "terminal")
+  .action(async (options) => {
+    process.exitCode = await handleSnapshotInspectCommand(options);
   });
 
 program

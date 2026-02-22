@@ -1,6 +1,15 @@
 export { defineConfig, loadConfig, mergeConfigs, normalizeConfig, parseInlineRuleOverride } from "./core/config.js";
 export { buildRuleCatalog, resolveActiveRules, runEngine } from "./core/engine.js";
-export { listRules, runCheck, runDiff, runFix, runSnapshot, writeInitConfig } from "./core/runner.js";
+export {
+  listRules,
+  runCheck,
+  runDiff,
+  runFix,
+  runSnapshot,
+  runSnapshotInspect,
+  runSnapshotList,
+  writeInitConfig
+} from "./core/runner.js";
 export type { BuiltInPresetName } from "./core/runner.js";
 export { compareComponentSchemas } from "./diff/comparator.js";
 
@@ -50,6 +59,11 @@ export type {
   RunDiffResult,
   RunSnapshotOptions,
   RunSnapshotResult,
+  RunSnapshotListOptions,
+  RunSnapshotListResult,
+  RunSnapshotInspectOptions,
+  RunSnapshotInspectResult,
+  SnapshotListItem,
   RunFixOptions,
   RunFixResult,
   RuleCategory,

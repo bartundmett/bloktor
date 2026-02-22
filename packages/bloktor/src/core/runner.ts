@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 import { StoryblokManagementApiClient } from "../api/client.js";
@@ -19,6 +19,11 @@ import type {
   RunDiffResult,
   RunSnapshotOptions,
   RunSnapshotResult,
+  RunSnapshotListOptions,
+  RunSnapshotListResult,
+  RunSnapshotInspectOptions,
+  RunSnapshotInspectResult,
+  SnapshotListItem,
   RuleSetting,
   RunCheckOptions
 } from "./types.js";
@@ -371,6 +376,81 @@ export async function runSnapshot(options: RunSnapshotOptions = {}): Promise<Run
   };
 }
 
+export async function runSnapshotList(
+  options: RunSnapshotListOptions = {}
+): Promise<RunSnapshotListResult> {
+  const cwd = resolve(options.cwd ?? process.cwd());
+  const directory = resolveSnapshotDirectory(cwd, options.dirPath);
+
+  let entries: Array<{ name: string; isFile(): boolean }>;
+  try {
+    entries = await readdir(directory, { withFileTypes: true, encoding: "utf8" });
+  } catch (error) {
+    if (isErrnoCode(error, "ENOENT")) {
+      return {
+        directory,
+        snapshots: []
+      };
+    }
+
+    throw error;
+  }
+
+  const files = entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".json") && !entry.name.startsWith("."))
+    .map((entry) => entry.name)
+    .sort((a, b) => a.localeCompare(b));
+
+  const snapshots: SnapshotListItem[] = [];
+
+  for (const fileName of files) {
+    const filePath = resolve(directory, fileName);
+    const snapshot = await readSnapshotDocument(filePath);
+
+    snapshots.push({
+      name: fileName,
+      path: filePath,
+      generatedAt: snapshot.generatedAt,
+      space: snapshot.space,
+      componentCount: snapshot.components.length
+    });
+  }
+
+  return {
+    directory,
+    snapshots
+  };
+}
+
+export async function runSnapshotInspect(
+  options: RunSnapshotInspectOptions
+): Promise<RunSnapshotInspectResult> {
+  if (!options.filePath || options.filePath.trim().length === 0) {
+    throw new Error("Missing snapshot file path. Pass --file <path>.");
+  }
+
+  const cwd = resolve(options.cwd ?? process.cwd());
+  const path = resolve(cwd, options.filePath);
+  const snapshot = await readSnapshotDocument(path);
+
+  const components = [...snapshot.components]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((component) => ({
+      name: component.name,
+      fieldCount: Object.keys(component.schema).length,
+      isRoot: component.is_root,
+      isNestable: component.is_nestable
+    }));
+
+  return {
+    path,
+    generatedAt: snapshot.generatedAt,
+    space: snapshot.space,
+    componentCount: snapshot.components.length,
+    components
+  };
+}
+
 export async function writeInitConfig(
   cwd = process.cwd(),
   preset: BuiltInPresetName = "recommended"
@@ -448,15 +528,40 @@ function requiredToken(token: string | undefined): string {
 }
 
 async function loadSnapshotComponents(filePath: string): Promise<Component[]> {
+  const snapshot = await readSnapshotDocument(filePath);
+  return snapshot.components;
+}
+
+async function readSnapshotDocument(filePath: string): Promise<{
+  components: Component[];
+  generatedAt?: string;
+  space?: {
+    id: number;
+    name: string;
+    region: string;
+  };
+}> {
   const raw = await readFile(filePath, "utf8");
   const parsed = JSON.parse(raw) as unknown;
 
   if (Array.isArray(parsed)) {
-    return parsed as Component[];
+    return {
+      components: parsed as Component[]
+    };
   }
 
   if (isPlainObject(parsed) && Array.isArray(parsed.components)) {
-    return parsed.components as Component[];
+    const generatedAt =
+      typeof parsed.generatedAt === "string" && parsed.generatedAt.trim().length > 0
+        ? parsed.generatedAt
+        : undefined;
+    const space = normalizeSnapshotSpace(parsed.space);
+
+    return {
+      components: parsed.components as Component[],
+      generatedAt,
+      space
+    };
   }
 
   throw new Error(
@@ -502,7 +607,15 @@ function resolveDiffCachePath(cwd: string, targetSpaceId: number, cachePath: str
     return resolve(cwd, cachePath);
   }
 
-  return resolve(cwd, ".bloktor", "snapshots", `space-${targetSpaceId}.json`);
+  return resolve(resolveSnapshotDirectory(cwd, undefined), `space-${targetSpaceId}.json`);
+}
+
+function resolveSnapshotDirectory(cwd: string, dirPath: string | undefined): string {
+  if (dirPath && dirPath.trim().length > 0) {
+    return resolve(cwd, dirPath);
+  }
+
+  return resolve(cwd, ".bloktor", "snapshots");
 }
 
 async function writeDiffCacheSnapshot(filePath: string, snapshot: Record<string, unknown>): Promise<void> {
@@ -548,6 +661,42 @@ function parseSourceSpaceId(value: string): number | undefined {
   }
 
   return undefined;
+}
+
+function normalizeSnapshotSpace(value: unknown):
+  | {
+      id: number;
+      name: string;
+      region: string;
+    }
+  | undefined {
+  if (!isPlainObject(value)) {
+    return undefined;
+  }
+
+  const id = typeof value.id === "number" && Number.isInteger(value.id) && value.id > 0
+    ? value.id
+    : undefined;
+  const name = typeof value.name === "string" && value.name.trim().length > 0
+    ? value.name
+    : undefined;
+  const region = typeof value.region === "string" && value.region.trim().length > 0
+    ? value.region
+    : undefined;
+
+  if (!id || !name || !region) {
+    return undefined;
+  }
+
+  return { id, name, region };
+}
+
+function isErrnoCode(error: unknown, code: string): boolean {
+  if (!isPlainObject(error)) {
+    return false;
+  }
+
+  return error.code === code;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
