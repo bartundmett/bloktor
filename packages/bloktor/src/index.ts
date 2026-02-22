@@ -29,6 +29,7 @@ export type {
   Finding,
   FindingSeverity,
   FixPlanItem,
+  FixKind,
   FixContext,
   FixOperation,
   FixResult,

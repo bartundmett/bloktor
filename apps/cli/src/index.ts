@@ -44,6 +44,7 @@ program
   .option("--apply", "Apply fix operations (dry-run is default)")
   .option("--dry-run", "Only preview changes")
   .option("--yes", "Skip confirmations for confirm fixes")
+  .option("--no-interactive", "Disable interactive fix prompts")
   .option("--format <format>", "terminal|json", "terminal")
   .option("--migrations-dir <path>", "Directory for generated migration scripts", "bloktor-migrations")
   .action(async (options) => {
