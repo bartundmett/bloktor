@@ -1,6 +1,7 @@
 import { intro, note, outro } from "@clack/prompts";
 
 import {
+  createFixOperationHandlerCatalog,
   runCheck,
   runFix,
   runSnapshot,
@@ -88,6 +89,7 @@ async function runInteractiveFix(
   });
 
   const ruleById = new Map(checkResult.activeRules.map((rule) => [rule.id, rule]));
+  const fixOperationHandlers = createFixOperationHandlerCatalog(checkResult.config);
   const fixable = checkResult.findings.filter((finding) => isFindingFixable(finding, ruleById));
 
   if (fixable.length === 0) {
@@ -130,6 +132,7 @@ async function runInteractiveFix(
       space: checkResult.space,
       spaceId: checkResult.space.id,
       migrationsDir: options.migrationsDir ?? "bloktor-migrations",
+      fixOperationHandlers,
     });
 
     if (outcome.kind === "canceled") {

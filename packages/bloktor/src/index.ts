@@ -26,6 +26,12 @@ export {
   runSnapshotList,
   writeInitConfig,
 } from "./core/runner.js";
+export {
+  applyFixOperationsWithHandlers,
+  createFixOperationHandlerCatalog,
+  createFixOperationHandlerCatalogFromPlugins,
+} from "./core/fix-operations.js";
+export type { FixOperationHandlerCatalog } from "./core/fix-operations.js";
 export type { BuiltInPresetName } from "./core/runner.js";
 export { compareComponentSchemas } from "./diff/comparator.js";
 
@@ -44,7 +50,11 @@ export type {
   BloktorConfig,
   BloktorConfigInput,
   BloktorPlugin,
+  BloktorReporter,
+  BloktorReporterContext,
   BloktorRuleDefinition,
+  BuiltInFixOperation,
+  BuiltInReporterFormat,
   CheckRunResult,
   Component,
   ComponentGroup,
@@ -64,11 +74,14 @@ export type {
   FixKind,
   FixContext,
   FixOperation,
+  FixOperationHandler,
+  FixOperationHandlerContext,
   FixResult,
   Language,
   ListRulesOptions,
   LoadedConfig,
   Preset,
+  ReporterRuleSummary,
   PreFixSnapshotMeta,
   ReporterFormat,
   ResolvedBloktorConfig,

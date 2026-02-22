@@ -33,7 +33,11 @@ program
   .option("--config <path>", "Config path")
   .option("--region <region>", "Storyblok region (eu/us/ca/ap)", parseRegionOption)
   .option("--token <token>", "Storyblok management token")
-  .option("--format <format>", "terminal|json|markdown|sarif", "terminal")
+  .option(
+    "--format <format>",
+    "terminal|json|markdown|sarif or plugin reporter id (<namespace>/<name>)",
+    "terminal",
+  )
   .option(
     "--rule <rule=level>",
     "Inline override, e.g. --rule schema/require-field-description=off",

@@ -5,8 +5,8 @@ Core package for Bloktor.
 Provides:
 
 - rule engine
-- built-in rules and presets
-- reporters (`terminal`, `json`, `markdown`, `sarif`)
+- built-in rules and presets plus plugin extension hooks
+- reporters (`terminal`, `json`, `markdown`, `sarif`) and plugin-defined custom reporters
 - Storyblok API client
 - testing utilities for custom rules
 

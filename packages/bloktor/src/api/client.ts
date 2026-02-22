@@ -425,6 +425,11 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
             break;
           }
 
+          case "custom":
+            throw new Error(
+              `Cannot apply custom fix operation "${operation.handler}" directly with StoryblokManagementApiClient.`,
+            );
+
           default:
             throw new Error(
               `Unsupported fix operation type: ${(operation as { type: string }).type}`,

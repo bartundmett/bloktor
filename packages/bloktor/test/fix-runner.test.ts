@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -189,6 +189,153 @@ describe("runFix", () => {
     expect(result.skipped[0]?.reason).toMatch(/simulated failure/i);
     expect(appliedOperations).toHaveLength(1);
   });
+
+  it("applies plugin custom operations via fixOperationHandlers", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-fix-custom-op-"));
+    const markerPath = resolve(cwd, "custom-handler-result.json");
+
+    await writeBloktorConfigJs(
+      cwd,
+      `
+        import { writeFile } from "node:fs/promises";
+
+        export default {
+          space: 1,
+          plugins: {
+            acme: {
+              meta: { name: "bloktor-plugin-acme", version: "1.0.0" },
+              rules: {
+                "custom-operation": {
+                  meta: {
+                    description: "Produces a custom fix operation",
+                    category: "schema",
+                    defaultSeverity: "warn",
+                    fixable: "safe"
+                  },
+                  requires: ["components"],
+                  async check() {
+                    return [
+                      {
+                        ruleId: "acme/custom-operation",
+                        severity: "warn",
+                        message: "Custom fix op",
+                        target: { type: "space" }
+                      }
+                    ];
+                  },
+                  async fix() {
+                    return {
+                      applied: false,
+                      description: "Apply custom operation",
+                      operations: [
+                        {
+                          type: "custom",
+                          handler: "acme/write-marker",
+                          payload: { ok: true }
+                        }
+                      ]
+                    };
+                  }
+                }
+              },
+              fixOperationHandlers: {
+                "write-marker": async ({ operation }) => {
+                  await writeFile(${JSON.stringify(markerPath)}, JSON.stringify(operation.payload), "utf8");
+                }
+              }
+            }
+          },
+          rules: {
+            "acme/custom-operation": "warn"
+          }
+        };
+      `,
+    );
+
+    const result = await runFix({
+      cwd,
+      configPath: "bloktor.config.js",
+      dryRun: false,
+      yes: true,
+      apiClient: createApiClient([component("article", { is_root: true })], [], async () => {
+        throw new Error("built-in applyFixOperations should not be called for custom-only ops");
+      }),
+    });
+
+    expect(result.appliedCount).toBe(1);
+    expect(result.skippedCount).toBe(0);
+    expect(result.preFixSnapshot).not.toBeNull();
+
+    const marker = JSON.parse(await readFile(markerPath, "utf8")) as { ok?: boolean };
+    expect(marker.ok).toBe(true);
+  });
+
+  it("skips custom operations when no handler is registered", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-fix-custom-op-missing-"));
+
+    await writeBloktorConfigJs(
+      cwd,
+      `
+        export default {
+          space: 1,
+          plugins: {
+            acme: {
+              meta: { name: "bloktor-plugin-acme", version: "1.0.0" },
+              rules: {
+                "custom-operation": {
+                  meta: {
+                    description: "Produces a custom fix operation",
+                    category: "schema",
+                    defaultSeverity: "warn",
+                    fixable: "safe"
+                  },
+                  requires: ["components"],
+                  async check() {
+                    return [
+                      {
+                        ruleId: "acme/custom-operation",
+                        severity: "warn",
+                        message: "Custom fix op",
+                        target: { type: "space" }
+                      }
+                    ];
+                  },
+                  async fix() {
+                    return {
+                      applied: false,
+                      description: "Apply custom operation",
+                      operations: [
+                        {
+                          type: "custom",
+                          handler: "acme/missing-handler",
+                          payload: { ok: true }
+                        }
+                      ]
+                    };
+                  }
+                }
+              }
+            }
+          },
+          rules: {
+            "acme/custom-operation": "warn"
+          }
+        };
+      `,
+    );
+
+    const result = await runFix({
+      cwd,
+      configPath: "bloktor.config.js",
+      dryRun: false,
+      yes: true,
+      apiClient: createApiClient([component("article", { is_root: true })], []),
+    });
+
+    expect(result.appliedCount).toBe(0);
+    expect(result.skippedCount).toBe(1);
+    expect(result.skipped[0]?.reason).toMatch(/No fix operation handler registered/i);
+  });
 });
 
 function createApiClient(
@@ -259,4 +406,9 @@ function component(name: string, overrides: Partial<Component> = {}): Component 
 async function writeBloktorRc(cwd: string, config: Record<string, unknown>) {
   const path = join(cwd, ".bloktorrc.json");
   await writeFile(path, JSON.stringify(config, null, 2), "utf8");
+}
+
+async function writeBloktorConfigJs(cwd: string, content: string) {
+  const path = join(cwd, "bloktor.config.js");
+  await writeFile(path, `${content.trim()}\n`, "utf8");
 }

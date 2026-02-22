@@ -1,9 +1,19 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   runCheck: vi.fn(),
   runFix: vi.fn(),
   runSnapshot: vi.fn(),
+  runSnapshotList: vi.fn(),
+  runSnapshotInspect: vi.fn(),
+  listRules: vi.fn(),
+  writeInitConfig: vi.fn(),
+  createFixOperationHandlerCatalog: vi.fn(),
+  applyFixOperationsWithHandlers: vi.fn(),
   formatJsonReport: vi.fn(),
   formatMarkdownReport: vi.fn(),
   formatSarifReport: vi.fn(),
@@ -18,6 +28,12 @@ vi.mock("@bloktor/core", () => ({
   runCheck: mocks.runCheck,
   runFix: mocks.runFix,
   runSnapshot: mocks.runSnapshot,
+  runSnapshotList: mocks.runSnapshotList,
+  runSnapshotInspect: mocks.runSnapshotInspect,
+  listRules: mocks.listRules,
+  writeInitConfig: mocks.writeInitConfig,
+  createFixOperationHandlerCatalog: mocks.createFixOperationHandlerCatalog,
+  applyFixOperationsWithHandlers: mocks.applyFixOperationsWithHandlers,
   formatJsonReport: mocks.formatJsonReport,
   formatMarkdownReport: mocks.formatMarkdownReport,
   formatSarifReport: mocks.formatSarifReport,
@@ -30,9 +46,16 @@ vi.mock("@bloktor/core", () => ({
 }));
 
 import { handleCheckCommand } from "../src/commands/check.js";
+import { handleInitCommand } from "../src/commands/init.js";
+import { handleListRulesCommand } from "../src/commands/list-rules.js";
 import { handleDiagnoseCommand } from "../src/commands/diagnose.js";
 import { handleDiffCommand } from "../src/commands/diff.js";
 import { handleFixCommand } from "../src/commands/fix.js";
+import {
+  handleSnapshotCommand,
+  handleSnapshotInspectCommand,
+  handleSnapshotListCommand,
+} from "../src/commands/snapshot.js";
 
 let logSpy: ReturnType<typeof vi.spyOn> | undefined;
 
@@ -56,6 +79,9 @@ beforeEach(() => {
   mocks.sanitizeErrorMessage.mockImplementation((error: unknown) =>
     error instanceof Error ? error.message : String(error),
   );
+  mocks.createFixOperationHandlerCatalog.mockReturnValue(new Map());
+  mocks.writeInitConfig.mockResolvedValue("/tmp/bloktor.config.js");
+  mocks.listRules.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -148,6 +174,40 @@ describe("check command runtime", () => {
         region: "moon",
       }),
     ).rejects.toThrow("--region must be one of: eu|us|ca|ap");
+  });
+
+  it("supports plugin-defined reporters via --format", async () => {
+    const reporter = vi.fn().mockReturnValue("plugin reporter output");
+    mocks.runCheck.mockResolvedValue({
+      configPath: "bloktor.config.js",
+      config: {
+        plugins: {
+          acme: {
+            reporters: {
+              custom: reporter,
+            },
+          },
+        },
+      },
+      space: { id: 7, name: "Demo" },
+      findings: [],
+      counts: { error: 0, warn: 0, info: 0 },
+      activeRules: [],
+    });
+
+    const exitCode = await handleCheckCommand({
+      format: "acme/custom",
+    });
+
+    expect(exitCode).toBe(0);
+    expect(reporter).toHaveBeenCalledWith(
+      expect.objectContaining({
+        configPath: "bloktor.config.js",
+        space: { id: 7, name: "Demo" },
+        counts: { error: 0, warn: 0, info: 0 },
+      }),
+    );
+    expect(logSpy).toHaveBeenCalledWith("plugin reporter output");
   });
 });
 
@@ -374,5 +434,266 @@ describe("fix command runtime", () => {
         value: originalStdoutTTY,
       });
     }
+  });
+
+  it("prints terminal output and returns 2 when apply mode has skipped items", async () => {
+    mocks.runFix.mockResolvedValue({
+      dryRun: false,
+      skippedCount: 1,
+      space: { id: 99, name: "Space 99" },
+      preFixSnapshot: {
+        path: ".bloktor/snapshots/pre-fix-space-99-2026.json",
+      },
+      totalFindings: 4,
+      fixableFindings: 3,
+      plannedCount: 2,
+      appliedCount: 1,
+      migrationFiles: [],
+      planned: [
+        {
+          status: "applied",
+          fixKind: "safe",
+          finding: { ruleId: "schema/no-untyped-bloks" },
+          result: { description: "Updated component" },
+        },
+      ],
+      skipped: [
+        {
+          fixKind: "confirm",
+          finding: { ruleId: "config/require-richtext-toolbar" },
+          reason: "Confirmation required",
+          result: { description: "Skipped", operations: [] },
+        },
+      ],
+    });
+
+    const exitCode = await handleFixCommand({
+      apply: true,
+      interactive: false,
+    });
+
+    expect(exitCode).toBe(2);
+    const printed = String(logSpy?.mock.calls[0]?.[0] ?? "");
+    expect(printed).toContain("Mode: apply");
+    expect(printed).toContain("Pre-fix snapshot: .bloktor/snapshots/pre-fix-space-99-2026.json");
+    expect(printed).toContain("[applied] safe schema/no-untyped-bloks");
+    expect(printed).toContain("Skipped:");
+  });
+
+  it("returns 0 in dry-run mode even when skipped findings exist", async () => {
+    mocks.runFix.mockResolvedValue({
+      dryRun: true,
+      skippedCount: 2,
+      space: { id: 1, name: "Space 1" },
+      preFixSnapshot: null,
+      totalFindings: 2,
+      fixableFindings: 2,
+      plannedCount: 0,
+      appliedCount: 0,
+      migrationFiles: [],
+      planned: [],
+      skipped: [],
+    });
+
+    const exitCode = await handleFixCommand({
+      dryRun: true,
+      interactive: false,
+    });
+
+    expect(exitCode).toBe(0);
+  });
+});
+
+describe("init command runtime", () => {
+  it("writes config using requested preset", async () => {
+    const cwd = process.cwd();
+    const tempDir = await mkdtemp(join(tmpdir(), "bloktor-cli-init-"));
+    try {
+      process.chdir(tempDir);
+      mocks.writeInitConfig.mockResolvedValue(join(tempDir, "bloktor.config.js"));
+
+      await handleInitCommand({
+        preset: "strict",
+      });
+
+      expect(mocks.writeInitConfig).toHaveBeenCalledWith(
+        expect.stringContaining(tempDir),
+        "strict",
+      );
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining('using built-in preset "strict"'),
+      );
+    } finally {
+      process.chdir(cwd);
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("fails when config exists and --force is not set", async () => {
+    const cwd = process.cwd();
+    const tempDir = await mkdtemp(join(tmpdir(), "bloktor-cli-init-exists-"));
+    try {
+      process.chdir(tempDir);
+      await writeFile(join(tempDir, "bloktor.config.js"), "export default {};\n", "utf8");
+
+      await expect(
+        handleInitCommand({
+          force: false,
+        }),
+      ).rejects.toThrow("already exists");
+    } finally {
+      process.chdir(cwd);
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("list-rules command runtime", () => {
+  it("prints json when requested", async () => {
+    const rules = [
+      {
+        id: "schema/no-untyped-bloks",
+        source: "built-in",
+      },
+    ];
+    mocks.listRules.mockResolvedValue(rules);
+
+    await handleListRulesCommand({
+      config: "bloktor.config.js",
+      format: "json",
+    });
+
+    expect(mocks.listRules).toHaveBeenCalledWith({
+      configPath: "bloktor.config.js",
+    });
+    expect(logSpy).toHaveBeenCalledWith(JSON.stringify(rules, null, 2));
+  });
+
+  it("prints friendly message when no rules are discovered", async () => {
+    mocks.listRules.mockResolvedValue([]);
+
+    await handleListRulesCommand({});
+
+    expect(logSpy).toHaveBeenCalledWith("No rules discovered.");
+  });
+
+  it("prints terminal rows with plugin and configured metadata", async () => {
+    mocks.listRules.mockResolvedValue([
+      {
+        id: "acme/custom-rule",
+        category: "schema",
+        defaultSeverity: "warn",
+        fixable: "safe",
+        source: "plugin",
+        pluginName: "bloktor-plugin-acme",
+        configured: ["error", { mode: "strict" }],
+      },
+    ]);
+
+    await handleListRulesCommand({});
+
+    const printed = String(logSpy?.mock.calls[0]?.[0] ?? "");
+    expect(printed).toContain("Available rules:");
+    expect(printed).toContain("fixable=safe");
+    expect(printed).toContain("plugin=bloktor-plugin-acme");
+    expect(printed).toContain('configured=["error",{"mode":"strict"}]');
+  });
+});
+
+describe("snapshot command runtime", () => {
+  it("runs snapshot and prints terminal output", async () => {
+    mocks.runSnapshot.mockResolvedValue({
+      snapshotPath: ".bloktor/snapshots/space-3.json",
+      generatedAt: "2026-02-22T00:00:00.000Z",
+      componentCount: 7,
+      space: {
+        id: 3,
+        name: "Demo Space",
+        region: "us",
+      },
+    });
+
+    const exitCode = await handleSnapshotCommand({
+      space: "3",
+      region: "US",
+      token: "token",
+    });
+
+    expect(exitCode).toBe(0);
+    expect(mocks.runSnapshot).toHaveBeenCalledWith({
+      spaceId: 3,
+      configPath: undefined,
+      region: "us",
+      token: "token",
+      outPath: undefined,
+    });
+    const printed = String(logSpy?.mock.calls[0]?.[0] ?? "");
+    expect(printed).toContain("Bloktor snapshot saved");
+    expect(printed).toContain("Region: us");
+  });
+
+  it("prints snapshot list warnings and truncates long warning lists", async () => {
+    mocks.runSnapshotList.mockResolvedValue({
+      directory: "/tmp/snaps",
+      snapshots: [
+        {
+          name: "space-3.json",
+          path: "/tmp/snaps/space-3.json",
+          componentCount: 3,
+          generatedAt: "2026-02-22T00:00:00.000Z",
+          space: { id: 3, name: "Demo", region: "eu" },
+        },
+      ],
+      warnings: [
+        { name: "a.json", error: "bad json" },
+        { name: "b.json", error: "bad json" },
+        { name: "c.json", error: "bad json" },
+        { name: "d.json", error: "bad json" },
+        { name: "e.json", error: "bad json" },
+        { name: "f.json", error: "bad json" },
+      ],
+    });
+
+    const exitCode = await handleSnapshotListCommand({});
+
+    expect(exitCode).toBe(0);
+    const printed = String(logSpy?.mock.calls[0]?.[0] ?? "");
+    expect(printed).toContain("Found snapshots: 1");
+    expect(printed).toContain("Skipped invalid snapshots: 6");
+    expect(printed).toContain("...and 1 more");
+  });
+
+  it("requires --file for snapshot inspect", async () => {
+    await expect(handleSnapshotInspectCommand({})).rejects.toThrow("--file is required.");
+  });
+
+  it("prints terminal snapshot inspect output", async () => {
+    mocks.runSnapshotInspect.mockResolvedValue({
+      path: "/tmp/snaps/space-3.json",
+      componentCount: 1,
+      generatedAt: "2026-02-22T00:00:00.000Z",
+      space: { id: 3, name: "Demo", region: "eu" },
+      components: [
+        {
+          name: "page",
+          fieldCount: 4,
+          isRoot: true,
+          isNestable: false,
+        },
+      ],
+    });
+
+    const exitCode = await handleSnapshotInspectCommand({
+      file: "/tmp/snaps/space-3.json",
+    });
+
+    expect(exitCode).toBe(0);
+    expect(mocks.runSnapshotInspect).toHaveBeenCalledWith({
+      cwd: process.cwd(),
+      filePath: "/tmp/snaps/space-3.json",
+    });
+    const printed = String(logSpy?.mock.calls[0]?.[0] ?? "");
+    expect(printed).toContain("Component overview:");
+    expect(printed).toContain("- page | fields: 4 | root: yes | nestable: no");
   });
 });

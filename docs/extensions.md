@@ -132,6 +132,78 @@ npx bloktor fix --apply --yes
 
 When using `--apply`, fix operations are executed in order and are not transactional. If one operation fails, previously applied operations are not rolled back. Before the first live write, Bloktor writes a pre-fix snapshot to `.bloktor/snapshots/pre-fix-space-<id>-<timestamp>.json`.
 
+### Custom fix operations (plugin handlers)
+
+Plugins can define `fixOperationHandlers` and return `custom` operations from rule fixers:
+
+```ts
+import type { BloktorPlugin } from "bloktor";
+
+const plugin: BloktorPlugin = {
+  meta: { name: "bloktor-plugin-acme", version: "1.0.0" },
+  rules: {
+    "rewrite-seo": {
+      meta: {
+        description: "Example custom operation",
+        category: "schema",
+        defaultSeverity: "warn",
+        fixable: "safe"
+      },
+      requires: ["components"],
+      async check() {
+        return [];
+      },
+      async fix() {
+        return {
+          applied: false,
+          description: "Run custom rewrite",
+          operations: [
+            {
+              type: "custom",
+              handler: "acme/rewrite-seo",
+              payload: { mode: "safe" }
+            }
+          ]
+        };
+      }
+    }
+  },
+  fixOperationHandlers: {
+    "rewrite-seo": async ({ api, space, operation }) => {
+      // apply plugin-specific write logic
+      void api;
+      void space;
+      void operation;
+    }
+  }
+};
+
+export default plugin;
+```
+
+Handler IDs are resolved by `<namespace>/<name>` and unique short names. If no handler matches, Bloktor skips the fix item with an explicit error reason.
+
+### Custom check reporters
+
+Plugins can register custom reporters under `plugin.reporters` and use them via `bloktor check --format`:
+
+```ts
+const plugin = {
+  meta: { name: "bloktor-plugin-acme", version: "1.0.0" },
+  rules: {},
+  reporters: {
+    summary: ({ space, counts }) =>
+      `Space ${space.name} (${space.id}) => ${counts.error}E/${counts.warn}W/${counts.info}I`
+  }
+};
+```
+
+```bash
+npx bloktor check --format acme/summary
+```
+
+Built-in reporters (`terminal`, `json`, `markdown`, `sarif`) remain unchanged.
+
 ## Test rules
 
 Use `RuleTester` from `bloktor/testing`:

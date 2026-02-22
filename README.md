@@ -169,6 +169,8 @@ export default defineConfig({
 });
 ```
 
+Plugins can also provide custom check reporters (`plugins.<ns>.reporters`) and custom fix operation handlers (`plugins.<ns>.fixOperationHandlers`).
+
 ## Documentation
 
 - [Docs Index](docs/README.md)

@@ -14,12 +14,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Structured reporters (`terminal`, `json`, `markdown`, `sarif`)
 - Snapshot, diff, diagnose, and fix command flows
 - CI workflows, packaging docs, and release runbooks
+- Plugin extension points for custom check reporters and custom fix operation handlers.
 
 ### Changed
 
 - `fix` interactive mode now auto-disables when `CI` is set.
 - `fix --apply` now writes a timestamped pre-fix snapshot before the first live write and reports that path in terminal output.
 - `snapshot list` now skips corrupted snapshot files and reports warnings instead of failing the whole command.
+- Coverage quality gates were tightened for both core and CLI packages; CLI runtime coverage was expanded across `init`, `list-rules`, `snapshot`, `create-rule`, and interactive fix flows.
 
 ### Fixed
 

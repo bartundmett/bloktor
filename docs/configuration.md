@@ -64,7 +64,7 @@ If a JSON config chain includes plugin objects, Bloktor fails with an explicit e
 | `region` | `"eu" \| "us" \| "ca" \| "ap"` | `"eu"` | API region for space requests |
 | `token` | `string` | env lookup | Management API token (CLI/config/env resolution still applies) |
 | `extends` | `BloktorConfigInput[]` | `[]` | Presets or config modules to merge |
-| `plugins` | `Record<string, BloktorPlugin>` | `{}` | Plugin map by namespace |
+| `plugins` | `Record<string, BloktorPlugin>` | `{}` | Plugin map by namespace (`rules`, optional `configs`, optional `reporters`, optional `fixOperationHandlers`) |
 | `rules` | `Record<string, RuleSetting>` | `{}` | Rule severity/options map |
 | `settings` | `Record<string, unknown>` | `{}` | Global plugin/rule settings |
 | `ignore` | `string[]` | `[]` | Target patterns to suppress findings |

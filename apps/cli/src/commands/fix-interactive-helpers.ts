@@ -2,7 +2,13 @@ import { confirm, isCancel, select } from "@clack/prompts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { runCheck, sanitizeErrorMessage, StoryblokManagementApiClient } from "@bloktor/core";
+import {
+  applyFixOperationsWithHandlers,
+  runCheck,
+  sanitizeErrorMessage,
+  type FixOperationHandlerCatalog,
+  StoryblokManagementApiClient,
+} from "@bloktor/core";
 import type { Finding, FixKind, FixResult, ResolvedRule } from "@bloktor/core";
 
 export interface InteractiveFixItem {
@@ -51,6 +57,7 @@ export async function processInteractiveFinding(input: {
   space: Awaited<ReturnType<typeof runCheck>>["space"];
   spaceId: number;
   migrationsDir: string;
+  fixOperationHandlers: FixOperationHandlerCatalog;
 }): Promise<InteractiveFindingOutcome> {
   const ignorePattern = toIgnorePattern(input.finding);
   const fixKind = input.rule.definition.meta.fixable;
@@ -153,8 +160,10 @@ export async function processInteractiveFinding(input: {
     fixKind,
     preview: preview.result,
     writeClient: input.writeClient,
+    space: input.space,
     spaceId: input.spaceId,
     migrationsDir: input.migrationsDir,
+    fixOperationHandlers: input.fixOperationHandlers,
   });
 }
 
@@ -291,8 +300,10 @@ async function applyInteractiveFix(input: {
   fixKind: FixKind;
   preview: FixResult;
   writeClient: StoryblokManagementApiClient;
+  space: Awaited<ReturnType<typeof runCheck>>["space"];
   spaceId: number;
   migrationsDir: string;
+  fixOperationHandlers: FixOperationHandlerCatalog;
 }): Promise<InteractiveFindingOutcome> {
   try {
     if (input.fixKind === "migration") {
@@ -324,8 +335,13 @@ async function applyInteractiveFix(input: {
       };
     }
 
-    if (input.preview.operations.length > 0 && input.writeClient.applyFixOperations) {
-      await input.writeClient.applyFixOperations(input.spaceId, input.preview.operations);
+    if (input.preview.operations.length > 0) {
+      await applyFixOperationsWithHandlers({
+        apiClient: input.writeClient,
+        space: input.space,
+        operations: input.preview.operations,
+        handlers: input.fixOperationHandlers,
+      });
 
       return {
         kind: "applied",
@@ -353,7 +369,7 @@ async function applyInteractiveFix(input: {
       item: {
         finding: input.finding,
         fixKind: input.fixKind,
-        reason: "Fix returned no operations to apply.",
+        reason: "Fix returned no operations to apply and did not mark itself as applied.",
       },
     };
   } catch (error) {

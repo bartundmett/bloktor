@@ -9,6 +9,10 @@ import {
   SNAPSHOT_LIST_OUTPUT_SCHEMA,
   SNAPSHOT_WRITE_OUTPUT_SCHEMA,
 } from "./contracts.js";
+import {
+  applyFixOperationsWithHandlers,
+  createFixOperationHandlerCatalog,
+} from "./fix-operations.js";
 import { compareComponentSchemas } from "../diff/comparator.js";
 import { builtInPlugin } from "../rules/index.js";
 import { loadConfig } from "./config.js";
@@ -124,6 +128,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
   const yes = options.yes ?? false;
   const checkResult = await runCheck(options);
   const fixApiClient = createFixApiClient(options, checkResult.config);
+  const fixOperationHandlers = createFixOperationHandlerCatalog(checkResult.config);
 
   const ruleById = new Map(checkResult.activeRules.map((rule) => [rule.id, rule]));
   const planned: RunFixResult["planned"] = [];
@@ -227,7 +232,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
       continue;
     }
 
-    if (fixApiClient.applyFixOperations && fixResult.operations.length > 0) {
+    if (fixResult.operations.length > 0) {
       if (!preFixSnapshot) {
         preFixSnapshot = await createPreFixSnapshot({
           apiClient: fixApiClient,
@@ -237,7 +242,12 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
       }
 
       try {
-        await fixApiClient.applyFixOperations(checkResult.space.id, fixResult.operations);
+        await applyFixOperationsWithHandlers({
+          apiClient: fixApiClient,
+          space: checkResult.space,
+          operations: fixResult.operations,
+          handlers: fixOperationHandlers,
+        });
       } catch (error) {
         skipped.push({
           finding,
@@ -267,17 +277,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
         status: "applied",
         result: fixResult,
       });
-      continue;
     }
-
-    skipped.push({
-      finding,
-      fixKind: resolvedRule.definition.meta.fixable,
-      status: "skipped",
-      reason:
-        "API client does not support applyFixOperations(). Re-run with --dry-run for preview or provide a write-capable client.",
-      result: fixResult,
-    });
   }
 
   return {

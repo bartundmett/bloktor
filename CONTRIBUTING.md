@@ -20,6 +20,7 @@ npm run build
 npm run lint
 npm run format:check
 npm test
+npm run test:coverage
 npm run typecheck
 ```
 
@@ -33,6 +34,9 @@ npm run -w bloktor dev -- --help
 
 - Keep changes scoped and cohesive.
 - Add or update tests for behavior changes.
+- Keep coverage gates green:
+  - `@bloktor/core`: lines/statements `>=80`, branches `>=70`, functions `>=85`
+  - `bloktor` CLI: lines/statements `>=55`, branches `>=70`, functions `>=75`
 - Update docs when CLI/API/config behavior changes.
 - Keep CI green (`build`, `lint`, `format:check`, `test`, `typecheck`).
 

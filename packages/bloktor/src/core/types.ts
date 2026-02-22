@@ -4,9 +4,37 @@ export type RuleLevel = "off" | "warn" | "error" | 0 | 1 | 2;
 export type FindingSeverity = "error" | "warn" | "info";
 export type FixKind = "safe" | "confirm" | "migration";
 export type FailPolicy = "none" | "error" | "warning";
-export type ReporterFormat = "terminal" | "json" | "markdown" | "sarif";
+export type BuiltInReporterFormat = "terminal" | "json" | "markdown" | "sarif";
+export type ReporterFormat = BuiltInReporterFormat | (string & {});
 
 export type JSONSchema = Record<string, unknown>;
+
+export interface ReporterRuleSummary {
+  id: string;
+  level: RuleLevel;
+  source: "built-in" | "plugin";
+  pluginName?: string;
+  pluginNamespace?: string;
+  description: string;
+}
+
+export interface BloktorReporterContext {
+  configPath: string | null;
+  space: SpaceData;
+  findings: Finding[];
+  counts: Record<FindingSeverity, number>;
+  activeRules: ReporterRuleSummary[];
+}
+
+export type BloktorReporter = (context: BloktorReporterContext) => string | Promise<string>;
+
+export interface FixOperationHandlerContext {
+  api: BloktorApiClient;
+  space: SpaceData;
+  operation: CustomFixOperation;
+}
+
+export type FixOperationHandler = (context: FixOperationHandlerContext) => Promise<void>;
 
 export interface BloktorPlugin {
   meta: {
@@ -15,6 +43,8 @@ export interface BloktorPlugin {
   };
   rules: Record<string, BloktorRuleDefinition>;
   configs?: Record<string, BloktorConfigInput>;
+  reporters?: Record<string, BloktorReporter>;
+  fixOperationHandlers?: Record<string, FixOperationHandler>;
 }
 
 export type DataRequirement =
@@ -96,7 +126,7 @@ export interface FixResult {
   };
 }
 
-export type FixOperation =
+export type BuiltInFixOperation =
   | {
       type: "add-field";
       component: string;
@@ -124,6 +154,14 @@ export type FixOperation =
       datasource: string;
       changes: Record<string, unknown>;
     };
+
+export interface CustomFixOperation {
+  type: "custom";
+  handler: string;
+  payload?: Record<string, unknown>;
+}
+
+export type FixOperation = BuiltInFixOperation | CustomFixOperation;
 
 export interface SpaceData {
   id: number;
