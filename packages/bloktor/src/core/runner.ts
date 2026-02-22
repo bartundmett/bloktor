@@ -37,6 +37,8 @@ export interface ListedRule {
   configured?: RuleSetting;
 }
 
+export type BuiltInPresetName = "recommended" | "strict";
+
 export async function runCheck(options: RunCheckOptions = {}): Promise<RunCheckResult> {
   const { path: configPath, config: loadedConfig } = await loadConfig({
     ...options,
@@ -304,7 +306,14 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
   };
 }
 
-export async function writeInitConfig(cwd = process.cwd()): Promise<string> {
+export async function writeInitConfig(
+  cwd = process.cwd(),
+  preset: BuiltInPresetName = "recommended"
+): Promise<string> {
+  if (!builtInPlugin.configs?.[preset]) {
+    throw new Error(`Unknown built-in preset "${preset}".`);
+  }
+
   const filePath = resolve(cwd, "bloktor.config.js");
 
   const fileContent = `import { builtInPlugin, defineConfig } from "bloktor";
@@ -312,7 +321,7 @@ export async function writeInitConfig(cwd = process.cwd()): Promise<string> {
 export default defineConfig({
   space: 12345,
   region: "eu",
-  extends: [builtInPlugin.configs.recommended],
+  extends: [builtInPlugin.configs.${preset}],
   rules: {},
   ignore: []
 });

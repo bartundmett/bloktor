@@ -68,6 +68,7 @@ program
   .command("init")
   .description("Erstellt eine bloktor.config.js")
   .option("--force", "Overwrite existing bloktor.config.js")
+  .option("--preset <preset>", "recommended|strict", "recommended")
   .action(async (options) => {
     await handleInitCommand(options);
   });

@@ -1,6 +1,7 @@
 export { defineConfig, loadConfig, mergeConfigs, normalizeConfig, parseInlineRuleOverride } from "./core/config.js";
 export { buildRuleCatalog, resolveActiveRules, runEngine } from "./core/engine.js";
 export { listRules, runCheck, runDiff, runFix, writeInitConfig } from "./core/runner.js";
+export type { BuiltInPresetName } from "./core/runner.js";
 export { compareComponentSchemas } from "./diff/comparator.js";
 
 export { formatJsonReport } from "./reporter/json.js";

@@ -4,6 +4,7 @@ import { writeInitConfig } from "bloktor";
 
 export interface InitCommandOptions {
   force?: boolean;
+  preset?: "recommended" | "strict";
 }
 
 export async function handleInitCommand(options: InitCommandOptions): Promise<void> {
@@ -11,6 +12,7 @@ export async function handleInitCommand(options: InitCommandOptions): Promise<vo
     throw new Error("bloktor.config.js already exists. Use --force to overwrite it.");
   }
 
-  const path = await writeInitConfig(process.cwd());
-  console.log(`Created ${path}`);
+  const preset = options.preset ?? "recommended";
+  const path = await writeInitConfig(process.cwd(), preset);
+  console.log(`Created ${path} using built-in preset "${preset}"`);
 }

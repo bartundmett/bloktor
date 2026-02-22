@@ -144,9 +144,47 @@ describe("StoryblokManagementApiClient.applyFixOperations", () => {
 
     expect(deleteCall).toBeDefined();
   });
+
+  it("deletes component groups by id", async () => {
+    const { fetchImpl, calls } = createFetchHarness({
+      componentGroups: [
+        {
+          id: 77,
+          name: "Unused",
+          uuid: "group-77"
+        }
+      ]
+    });
+    const client = new StoryblokManagementApiClient({
+      token: "token",
+      fetchImpl,
+      rateLimitMs: 0
+    });
+
+    const operations: FixOperation[] = [
+      {
+        type: "delete-group",
+        group: "Unused"
+      }
+    ];
+
+    await client.applyFixOperations(1, operations);
+
+    const deleteCall = calls.find(
+      (call) => call.method === "DELETE" && call.pathname === "/v1/spaces/1/component_groups/77"
+    );
+
+    expect(deleteCall).toBeDefined();
+  });
 });
 
 function createFetchHarness(): {
+  fetchImpl: typeof fetch;
+  calls: RecordedCall[];
+}
+function createFetchHarness(options?: {
+  componentGroups?: Array<Record<string, unknown>>;
+}): {
   fetchImpl: typeof fetch;
   calls: RecordedCall[];
 } {
@@ -199,7 +237,7 @@ function createFetchHarness(): {
 
     if (key === "GET /v1/spaces/1/component_groups") {
       return jsonResponse({
-        component_groups: []
+        component_groups: options?.componentGroups ?? []
       });
     }
 
@@ -240,6 +278,10 @@ function createFetchHarness(): {
     }
 
     if (key === "DELETE /v1/spaces/1/components/10") {
+      return jsonResponse({});
+    }
+
+    if (key === "DELETE /v1/spaces/1/component_groups/77") {
       return jsonResponse({});
     }
 

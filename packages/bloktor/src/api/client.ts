@@ -284,8 +284,31 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
         }
 
         case "create-group": {
+          const existing = componentGroupByName.get(operation.name);
+          if (existing) {
+            break;
+          }
+
           const createdGroup = await this.createComponentGroup(spaceId, operation.name);
           componentGroupByName.set(createdGroup.name, createdGroup);
+          break;
+        }
+
+        case "delete-group": {
+          const group = componentGroupByName.get(operation.group);
+          if (!group) {
+            throw new Error(`Cannot delete group "${operation.group}": component group not found.`);
+          }
+
+          const groupId = group.id;
+          if (groupId === undefined) {
+            throw new Error(
+              `Cannot delete group "${operation.group}": component group id missing from API response.`
+            );
+          }
+
+          await this.delete(`/spaces/${spaceId}/component_groups/${groupId}`);
+          componentGroupByName.delete(operation.group);
           break;
         }
 

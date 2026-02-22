@@ -121,6 +121,7 @@ export type FixOperation =
     }
   | { type: "delete-component"; component: string }
   | { type: "create-group"; name: string }
+  | { type: "delete-group"; group: string }
   | { type: "assign-group"; component: string; group: string }
   | {
       type: "update-datasource";

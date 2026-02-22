@@ -206,7 +206,7 @@ describe("phase 1 built-in rules", () => {
       ])
     });
 
-    expect(result.activeRules.length).toBeGreaterThanOrEqual(23);
+    expect(result.activeRules.length).toBeGreaterThanOrEqual(32);
     expect(result.activeRules.some((rule) => rule.id === "schema/no-untyped-bloks")).toBe(true);
     expect(result.activeRules.some((rule) => rule.id === "config/require-workflow")).toBe(true);
   });
