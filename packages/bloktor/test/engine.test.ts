@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { runEngine } from "../src/core/engine.js";
-import type { BloktorApiClient, ResolvedBloktorConfig } from "../src/core/types.js";
+import type { BloktorApiClient, BloktorPlugin, ResolvedBloktorConfig } from "../src/core/types.js";
 
 describe("engine", () => {
   it("runs active rules and returns findings with counts", async () => {
@@ -123,7 +123,98 @@ describe("engine", () => {
     expect(result.findings).toHaveLength(1);
     expect(result.findings[0]?.ruleId).toBe("drift/cross-space-components");
   });
+
+  it("applies schema defaults when rule options are omitted", async () => {
+    const config: ResolvedBloktorConfig = {
+      region: "eu",
+      rules: {
+        "demo/defaulted-options": "warn"
+      },
+      plugins: {
+        demo: createDefaultsPlugin()
+      },
+      settings: {},
+      ignore: [],
+      compareWith: {}
+    };
+
+    const result = await runEngine({
+      config,
+      spaceId: 1,
+      region: "eu",
+      apiClient: createApiClient()
+    });
+
+    expect(result.findings).toHaveLength(1);
+    expect(result.findings[0]?.message).toContain("max=5");
+    expect(result.findings[0]?.message).toContain("mode=strict");
+  });
+
+  it("preserves explicit rule options while defaulting missing values", async () => {
+    const config: ResolvedBloktorConfig = {
+      region: "eu",
+      rules: {
+        "demo/defaulted-options": ["warn", { max: 9 }]
+      },
+      plugins: {
+        demo: createDefaultsPlugin()
+      },
+      settings: {},
+      ignore: [],
+      compareWith: {}
+    };
+
+    const result = await runEngine({
+      config,
+      spaceId: 1,
+      region: "eu",
+      apiClient: createApiClient()
+    });
+
+    expect(result.findings).toHaveLength(1);
+    expect(result.findings[0]?.message).toContain("max=9");
+    expect(result.findings[0]?.message).toContain("mode=strict");
+  });
 });
+
+function createDefaultsPlugin(): BloktorPlugin {
+  return {
+    meta: {
+      name: "bloktor-plugin-demo-defaults",
+      version: "1.0.0"
+    },
+    rules: {
+      "defaulted-options": {
+        meta: {
+          description: "Checks whether defaults are injected for options",
+          category: "schema",
+          defaultSeverity: "warn",
+          schema: [
+            {
+              type: "object",
+              properties: {
+                max: { type: "number", default: 5 },
+                mode: { type: "string", default: "strict" }
+              },
+              additionalProperties: false
+            }
+          ]
+        },
+        requires: ["components"],
+        async check({ options }) {
+          return [
+            {
+              ruleId: "demo/defaulted-options",
+              severity: "warn",
+              message: `resolved options: max=${String(options.max)}, mode=${String(options.mode)}`,
+              target: { type: "space" }
+            }
+          ];
+        }
+      }
+    }
+  };
+}
 
 function createApiClient(input?: {
   bySpace?: Record<number, Awaited<ReturnType<BloktorApiClient["getComponents"]>>>;

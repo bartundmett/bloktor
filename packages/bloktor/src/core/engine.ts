@@ -66,14 +66,14 @@ export function resolveActiveRules(config: ResolvedBloktorConfig): ResolvedRule[
       continue;
     }
 
-    validateRuleOptions(ruleId, rule.definition.meta.schema, options);
+    const resolvedOptions = validateRuleOptions(ruleId, rule.definition.meta.schema, options);
 
     activeRules.push({
       id: ruleId,
       definition: rule.definition,
       severity: toSeverity(level),
       level,
-      options,
+      options: resolvedOptions,
       source: rule.source,
       pluginNamespace: rule.pluginNamespace,
       pluginName: rule.pluginName
@@ -279,10 +279,12 @@ function validateRuleOptions(
   ruleId: string,
   schema: ResolvedRule["definition"]["meta"]["schema"] | undefined,
   options: unknown[]
-): void {
+): unknown[] {
   if (!schema || schema.length === 0) {
-    return;
+    return options;
   }
+
+  const preparedOptions = withSchemaDefaultCandidates(options, schema);
 
   const validator = ajv.compile({
     type: "array",
@@ -290,13 +292,68 @@ function validateRuleOptions(
     additionalItems: false
   });
 
-  if (!validator(options)) {
+  if (!validator(preparedOptions)) {
     const details = (validator.errors ?? [])
       .map((error: { instancePath?: string; message?: string }) => `${error.instancePath || "/"} ${error.message}`)
       .join("; ");
 
     throw new Error(`Invalid options for rule \"${ruleId}\": ${details}`);
   }
+
+  return preparedOptions;
+}
+
+function withSchemaDefaultCandidates(options: unknown[], schema: ResolvedRule["definition"]["meta"]["schema"]): unknown[] {
+  const prepared = options.slice();
+
+  if (prepared.length > 0) {
+    return prepared;
+  }
+
+  for (const schemaEntry of schema ?? []) {
+    if (!isPlainObject(schemaEntry)) {
+      break;
+    }
+
+    if ("default" in schemaEntry) {
+      prepared.push(structuredClone(schemaEntry.default));
+      continue;
+    }
+
+    if (canSeedObjectForDefaults(schemaEntry)) {
+      prepared.push({});
+      continue;
+    }
+
+    break;
+  }
+
+  return prepared;
+}
+
+function canSeedObjectForDefaults(schemaEntry: Record<string, unknown>): boolean {
+  if (schemaEntry.type !== "object") {
+    return false;
+  }
+
+  const properties = schemaEntry.properties;
+  if (!isPlainObject(properties)) {
+    return false;
+  }
+
+  const defaultableKeys = Object.entries(properties)
+    .filter(([, value]) => isPlainObject(value) && "default" in value)
+    .map(([key]) => key);
+
+  if (defaultableKeys.length === 0) {
+    return false;
+  }
+
+  const required = Array.isArray(schemaEntry.required)
+    ? schemaEntry.required.filter((value): value is string => typeof value === "string")
+    : [];
+
+  return required.every((name) => defaultableKeys.includes(name));
 }
 
 function isIgnoredFinding(finding: Finding, patterns: string[]): boolean {
