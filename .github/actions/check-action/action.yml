@@ -1,0 +1,83 @@
+name: "Bloktor Check"
+description: "Run bloktor check in CI with configurable fail policy and report outputs."
+
+inputs:
+  space:
+    description: "Storyblok space id."
+    required: true
+  token:
+    description: "Storyblok management token."
+    required: true
+  config:
+    description: "Path to bloktor config file."
+    required: false
+    default: ""
+  region:
+    description: "Storyblok region (eu/us/ca/ap)."
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail policy: none|error|warning."
+    required: false
+    default: "error"
+  comment:
+    description: "Post a pull request comment with summary."
+    required: false
+    default: "false"
+  package:
+    description: "CLI package to execute via npm exec."
+    required: false
+    default: "bloktor@latest"
+  json-report:
+    description: "Output path for JSON report."
+    required: false
+    default: "bloktor-report.json"
+  markdown-report:
+    description: "Output path for Markdown report. Empty value disables markdown output."
+    required: false
+    default: "bloktor-report.md"
+  sarif-report:
+    description: "Output path for SARIF report. Empty value disables sarif output."
+    required: false
+    default: ""
+  extra-args:
+    description: "Additional CLI args for bloktor check (space separated)."
+    required: false
+    default: ""
+
+outputs:
+  error-count:
+    description: "Number of error findings."
+    value: ${{ steps.run.outputs.error-count }}
+  warning-count:
+    description: "Number of warning findings."
+    value: ${{ steps.run.outputs.warning-count }}
+  info-count:
+    description: "Number of info findings."
+    value: ${{ steps.run.outputs.info-count }}
+  total-findings:
+    description: "Total findings count."
+    value: ${{ steps.run.outputs.total-findings }}
+  exit-code:
+    description: "Raw bloktor check exit code from JSON run."
+    value: ${{ steps.run.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: run
+      shell: bash
+      env:
+        INPUT_SPACE: ${{ inputs.space }}
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_REGION: ${{ inputs.region }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_PACKAGE: ${{ inputs.package }}
+        INPUT_JSON_REPORT: ${{ inputs.json-report }}
+        INPUT_MARKDOWN_REPORT: ${{ inputs.markdown-report }}
+        INPUT_SARIF_REPORT: ${{ inputs.sarif-report }}
+        INPUT_EXTRA_ARGS: ${{ inputs.extra-args }}
+        GH_TOKEN: ${{ github.token }}
+      run: ${{ github.action_path }}/run.sh

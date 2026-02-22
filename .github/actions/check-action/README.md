@@ -1,0 +1,58 @@
+# bloktor/check-action
+
+Reusable GitHub Action wrapper for `bloktor check`.
+
+## Inputs
+
+- `space` (required): Storyblok space id.
+- `token` (required): Storyblok management token.
+- `config` (optional): config path (uses auto-discovery when omitted).
+- `region` (optional): Storyblok region.
+- `fail-on` (optional, default `error`): `none|error|warning`.
+- `comment` (optional, default `false`): post PR comment summary.
+- `package` (optional, default `bloktor@latest`): npm package passed to `npm exec`.
+- `json-report` (optional, default `bloktor-report.json`): JSON output path.
+- `markdown-report` (optional, default `bloktor-report.md`): Markdown output path. Empty disables.
+- `sarif-report` (optional, default empty): SARIF output path. Empty disables.
+- `extra-args` (optional): extra flags appended to `bloktor check`.
+
+## Outputs
+
+- `error-count`
+- `warning-count`
+- `info-count`
+- `total-findings`
+- `exit-code`
+
+## Example
+
+```yaml
+name: Bloktor Check
+
+on:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bloktor
+        uses: ./.github/actions/check-action
+        with:
+          space: ${{ secrets.STORYBLOK_SPACE_ID }}
+          token: ${{ secrets.STORYBLOK_OAUTH_TOKEN }}
+          config: bloktor.config.js
+          fail-on: error
+          comment: true
+          sarif-report: bloktor-report.sarif
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: bloktor-report.sarif
+```
