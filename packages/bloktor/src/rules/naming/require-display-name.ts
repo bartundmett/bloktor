@@ -32,7 +32,41 @@ const requireDisplayNameRule: BloktorRuleDefinition = {
     }
 
     return findings;
+  },
+  async fix(finding) {
+    if (finding.target.type !== "component") {
+      return {
+        applied: false,
+        description: "Finding target is not a component.",
+        operations: []
+      };
+    }
+
+    const displayName = humanizeComponentName(finding.target.component);
+
+    return {
+      applied: false,
+      description: `Set display name for component "${finding.target.component}" to "${displayName}".`,
+      operations: [
+        {
+          type: "update-component",
+          component: finding.target.component,
+          changes: {
+            display_name: displayName
+          }
+        }
+      ]
+    };
   }
 };
 
 export default requireDisplayNameRule;
+
+function humanizeComponentName(name: string): string {
+  return name
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/\b\w/g, (match) => match.toUpperCase());
+}

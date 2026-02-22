@@ -52,6 +52,32 @@ const requireFieldDescriptionRule: BloktorRuleDefinition = {
     }
 
     return findings;
+  },
+  async fix(finding) {
+    if (finding.target.type !== "field") {
+      return {
+        applied: false,
+        description: "Finding target is not a field.",
+        operations: []
+      };
+    }
+
+    const description = `TODO: Describe ${humanizeFieldName(finding.target.field)}.`;
+
+    return {
+      applied: false,
+      description: `Add field description for "${finding.target.component}.${finding.target.field}".`,
+      operations: [
+        {
+          type: "update-field",
+          component: finding.target.component,
+          field: finding.target.field,
+          changes: {
+            description
+          }
+        }
+      ]
+    };
   }
 };
 
@@ -63,4 +89,13 @@ function toStringArray(value: unknown): string[] {
   }
 
   return value.filter((item): item is string => typeof item === "string");
+}
+
+function humanizeFieldName(field: string): string {
+  return field
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
 }

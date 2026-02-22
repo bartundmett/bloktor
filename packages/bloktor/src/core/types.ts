@@ -326,6 +326,34 @@ export interface ListRulesOptions {
   configPath?: string;
 }
 
+export interface RunFixOptions extends RunCheckOptions {
+  dryRun?: boolean;
+  yes?: boolean;
+  migrationsDir?: string;
+}
+
+export interface FixPlanItem {
+  finding: Finding;
+  fixKind: FixKind;
+  result: FixResult;
+  status: "planned" | "applied" | "skipped";
+  reason?: string;
+}
+
+export interface RunFixResult {
+  configPath: string | null;
+  space: SpaceData;
+  dryRun: boolean;
+  planned: FixPlanItem[];
+  skipped: FixPlanItem[];
+  appliedCount: number;
+  plannedCount: number;
+  skippedCount: number;
+  migrationFiles: string[];
+  totalFindings: number;
+  fixableFindings: number;
+}
+
 export type DiffClassification = "breaking" | "probably-breaking" | "warning" | "safe";
 
 export interface SchemaDiffChange {
@@ -388,4 +416,5 @@ export interface BloktorApiClient {
   getWorkflows(spaceId: number): Promise<Workflow[]>;
   getPresets(spaceId: number): Promise<Preset[]>;
   getStories(spaceId: number): Promise<StorySummary[]>;
+  applyFixOperations?(spaceId: number, operations: FixOperation[]): Promise<void>;
 }

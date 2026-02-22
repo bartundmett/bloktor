@@ -5,9 +5,9 @@ import { Command } from "commander";
 import { handleCheckCommand } from "./commands/check.js";
 import { handleCreateRuleCommand } from "./commands/create-rule.js";
 import { handleDiffCommand } from "./commands/diff.js";
+import { handleFixCommand } from "./commands/fix.js";
 import { handleInitCommand } from "./commands/init.js";
 import { handleListRulesCommand } from "./commands/list-rules.js";
-import { handlePlaceholder } from "./commands/placeholders.js";
 
 const program = new Command();
 
@@ -36,12 +36,18 @@ program
 
 program
   .command("fix")
-  .description("Interaktive TUI fuer Setup-Fixes.")
+  .description("Fuehrt fixbare Rules aus (dry-run als Standard).")
   .option("--space <id>", "Storyblok space id")
+  .option("--config <path>", "Config path")
+  .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
+  .option("--token <token>", "Storyblok management token")
+  .option("--apply", "Apply fix operations (dry-run is default)")
   .option("--dry-run", "Only preview changes")
-  .option("--yes", "Skip confirmations for safe fixes")
-  .action(async () => {
-    await handlePlaceholder("fix", "Phase 3");
+  .option("--yes", "Skip confirmations for confirm fixes")
+  .option("--format <format>", "terminal|json", "terminal")
+  .option("--migrations-dir <path>", "Directory for generated migration scripts", "bloktor-migrations")
+  .action(async (options) => {
+    process.exitCode = await handleFixCommand(options);
   });
 
 program

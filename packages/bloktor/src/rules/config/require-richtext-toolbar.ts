@@ -60,6 +60,31 @@ const requireRichtextToolbarRule: BloktorRuleDefinition = {
     }
 
     return findings;
+  },
+  async fix(finding) {
+    if (finding.target.type !== "field") {
+      return {
+        applied: false,
+        description: "Finding target is not a field.",
+        operations: []
+      };
+    }
+
+    return {
+      applied: false,
+      description: `Apply curated toolbar preset to "${finding.target.component}.${finding.target.field}".`,
+      operations: [
+        {
+          type: "update-field",
+          component: finding.target.component,
+          field: finding.target.field,
+          changes: {
+            custom_toolbar: true,
+            toolbar: ["bold", "italic", "link", "heading", "bullet_list", "ordered_list", "image"]
+          }
+        }
+      ]
+    };
   }
 };
 

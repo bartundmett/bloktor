@@ -75,6 +75,30 @@ const requireLanguagesRule: BloktorRuleDefinition = {
     }
 
     return findings;
+  },
+  async fix(finding) {
+    if (finding.target.type !== "field") {
+      return {
+        applied: false,
+        description: "Finding target is not a field.",
+        operations: []
+      };
+    }
+
+    return {
+      applied: false,
+      description: `Mark field "${finding.target.component}.${finding.target.field}" as translatable.`,
+      operations: [
+        {
+          type: "update-field",
+          component: finding.target.component,
+          field: finding.target.field,
+          changes: {
+            translatable: true
+          }
+        }
+      ]
+    };
   }
 };
 

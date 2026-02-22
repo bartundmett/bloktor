@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import { StoryblokManagementApiClient } from "../api/client.js";
@@ -7,10 +7,14 @@ import { builtInPlugin } from "../rules/index.js";
 import { loadConfig } from "./config.js";
 import { buildRuleCatalog, runEngine } from "./engine.js";
 import type {
+  BloktorApiClient,
   CheckRunResult,
   Component,
+  FixResult,
   ListRulesOptions,
   ResolvedBloktorConfig,
+  RunFixOptions,
+  RunFixResult,
   RunDiffOptions,
   RunDiffResult,
   RuleSetting,
@@ -91,6 +95,148 @@ export async function listRules(options: ListRulesOptions = {}): Promise<ListedR
     description: entry.definition.meta.description,
     configured: config.rules[entry.id]
   }));
+}
+
+export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult> {
+  const dryRun = options.dryRun ?? true;
+  const yes = options.yes ?? false;
+  const checkResult = await runCheck(options);
+  const fixApiClient = createFixApiClient(options, checkResult.config);
+
+  const ruleById = new Map(checkResult.activeRules.map((rule) => [rule.id, rule]));
+  const planned: RunFixResult["planned"] = [];
+  const skipped: RunFixResult["skipped"] = [];
+  const migrationFiles: string[] = [];
+
+  let fixableFindings = 0;
+  let appliedCount = 0;
+
+  for (const finding of checkResult.findings) {
+    const resolvedRule = ruleById.get(finding.ruleId);
+
+    if (!resolvedRule || !resolvedRule.definition.meta.fixable) {
+      continue;
+    }
+
+    fixableFindings += 1;
+
+    if (!resolvedRule.definition.fix) {
+      skipped.push({
+        finding,
+        fixKind: resolvedRule.definition.meta.fixable,
+        status: "skipped",
+        reason: "Rule is marked fixable but does not implement fix().",
+        result: emptyFixResult("No fix implementation available.")
+      });
+      continue;
+    }
+
+    if (!dryRun && resolvedRule.definition.meta.fixable === "confirm" && !yes) {
+      skipped.push({
+        finding,
+        fixKind: "confirm",
+        status: "skipped",
+        reason: "Confirmation required. Re-run with --yes to apply confirm fixes.",
+        result: emptyFixResult("Skipped: confirmation required.")
+      });
+      continue;
+    }
+
+    const fixResult = await resolvedRule.definition.fix(finding, {
+      api: fixApiClient,
+      space: checkResult.space,
+      dryRun,
+      confirm: async () => yes
+    });
+
+    if (resolvedRule.definition.meta.fixable === "migration") {
+      if (!dryRun && fixResult.migrationScript) {
+        const filePath = await writeMigrationScript(
+          options.migrationsDir ?? "bloktor-migrations",
+          fixResult.migrationScript.filename,
+          fixResult.migrationScript.content,
+          options.cwd
+        );
+        migrationFiles.push(filePath);
+      }
+
+      planned.push({
+        finding,
+        fixKind: "migration",
+        status: "planned",
+        result: fixResult,
+        reason: dryRun ? "Dry-run: migration script not written." : undefined
+      });
+      continue;
+    }
+
+    if (dryRun) {
+      planned.push({
+        finding,
+        fixKind: resolvedRule.definition.meta.fixable,
+        status: "planned",
+        result: fixResult
+      });
+      continue;
+    }
+
+    if (fixResult.operations.length === 0 && !fixResult.applied) {
+      skipped.push({
+        finding,
+        fixKind: resolvedRule.definition.meta.fixable,
+        status: "skipped",
+        reason: "Fix returned no operations to apply.",
+        result: fixResult
+      });
+      continue;
+    }
+
+    if (fixApiClient.applyFixOperations && fixResult.operations.length > 0) {
+      await fixApiClient.applyFixOperations(checkResult.space.id, fixResult.operations);
+      appliedCount += 1;
+      planned.push({
+        finding,
+        fixKind: resolvedRule.definition.meta.fixable,
+        status: "applied",
+        result: fixResult
+      });
+      continue;
+    }
+
+    if (fixResult.applied) {
+      appliedCount += 1;
+      planned.push({
+        finding,
+        fixKind: resolvedRule.definition.meta.fixable,
+        status: "applied",
+        result: fixResult
+      });
+      continue;
+    }
+
+    skipped.push({
+      finding,
+      fixKind: resolvedRule.definition.meta.fixable,
+      status: "skipped",
+      reason:
+        "API client does not support applyFixOperations(). Re-run with --dry-run for preview or provide a write-capable client.",
+      result: fixResult
+    });
+  }
+
+  return {
+    configPath: checkResult.configPath,
+    space: checkResult.space,
+    dryRun,
+    planned,
+    skipped,
+    appliedCount,
+    plannedCount: planned.length,
+    skippedCount: skipped.length,
+    migrationFiles,
+    totalFindings: checkResult.findings.length,
+    fixableFindings
+  };
 }
 
 export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
@@ -259,4 +405,49 @@ function parseSourceSpaceId(value: string): number | undefined {
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function emptyFixResult(description: string): FixResult {
+  return {
+    applied: false,
+    description,
+    operations: []
+  };
+}
+
+async function writeMigrationScript(
+  migrationsDir: string,
+  filename: string,
+  content: string,
+  cwd = process.cwd()
+): Promise<string> {
+  const root = resolve(cwd, migrationsDir);
+  await mkdir(root, { recursive: true });
+
+  const safeName = sanitizeFilename(filename);
+  const targetPath = resolve(root, `${Date.now()}-${safeName}`);
+  await writeFile(targetPath, content, "utf8");
+
+  return targetPath;
+}
+
+function sanitizeFilename(filename: string): string {
+  return filename.replace(/[^a-zA-Z0-9._-]/g, "-");
+}
+
+function createFixApiClient(
+  options: RunFixOptions,
+  config: ResolvedBloktorConfig
+): BloktorApiClient {
+  if (options.apiClient) {
+    return options.apiClient;
+  }
+
+  const token =
+    options.token ?? config.token ?? process.env.STORYBLOK_OAUTH_TOKEN ?? process.env.STORYBLOK_TOKEN;
+
+  return new StoryblokManagementApiClient({
+    token: requiredToken(token),
+    region: options.region ?? config.region
+  });
 }
