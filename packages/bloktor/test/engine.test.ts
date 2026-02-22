@@ -175,6 +175,63 @@ describe("engine", () => {
     expect(result.findings[0]?.message).toContain("max=9");
     expect(result.findings[0]?.message).toContain("mode=strict");
   });
+
+  it("isolates per-rule check failures and keeps other rule findings", async () => {
+    const secret = "super-secret-token";
+    const config: ResolvedBloktorConfig = {
+      region: "eu",
+      token: secret,
+      rules: {
+        "demo/throws": "warn",
+        "naming/require-display-name": "warn",
+      },
+      plugins: {
+        demo: {
+          meta: {
+            name: "bloktor-plugin-demo-throws",
+            version: "1.0.0",
+          },
+          rules: {
+            throws: {
+              meta: {
+                description: "Always throws",
+                category: "schema",
+                defaultSeverity: "warn",
+              },
+              requires: ["components"],
+              async check() {
+                throw new Error(`intentional failure with secret ${secret}`);
+              },
+            },
+          },
+        },
+      },
+      settings: {},
+      ignore: [],
+      compareWith: {},
+    };
+
+    const result = await runEngine({
+      config,
+      spaceId: 1,
+      region: "eu",
+      apiClient: createApiClient(),
+    });
+
+    expect(result.findings.some((finding) => finding.ruleId === "demo/throws")).toBe(true);
+    expect(
+      result.findings.some((finding) => finding.ruleId === "naming/require-display-name"),
+    ).toBe(true);
+
+    const ruleFailure = result.findings.find((finding) => finding.ruleId === "demo/throws");
+    expect(ruleFailure?.severity).toBe("error");
+    expect(ruleFailure?.message).toContain("failed during check()");
+    expect(ruleFailure?.message).toContain("[REDACTED]");
+    expect(ruleFailure?.message).not.toContain(secret);
+
+    expect(result.counts.error).toBeGreaterThanOrEqual(1);
+    expect(result.counts.warn).toBeGreaterThanOrEqual(1);
+  });
 });
 
 function createDefaultsPlugin(): BloktorPlugin {

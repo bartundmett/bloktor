@@ -15,6 +15,7 @@ import type {
   RuleLevel,
   RuleSetting,
 } from "./types.js";
+import { sanitizeErrorMessage } from "./redact.js";
 
 const require = createRequire(import.meta.url);
 const Ajv = require("ajv");
@@ -96,13 +97,19 @@ export async function runEngine(input: EngineRunInput): Promise<CheckRunResult> 
   for (const rule of activeRules) {
     const options = optionsToRecord(rule.options);
 
-    const rawFindings = await rule.definition.check({
-      ...data,
-      options,
-      api: apiClient,
-      settings: config.settings,
-      compareWith: config.compareWith,
-    });
+    let rawFindings: Finding[];
+    try {
+      rawFindings = await rule.definition.check({
+        ...data,
+        options,
+        api: apiClient,
+        settings: config.settings,
+        compareWith: config.compareWith,
+      });
+    } catch (error) {
+      findings.push(buildRuleExecutionFailureFinding(rule, error, config));
+      continue;
+    }
 
     for (const finding of rawFindings) {
       const withSeverity: Finding = {
@@ -133,6 +140,33 @@ export async function runEngine(input: EngineRunInput): Promise<CheckRunResult> 
   }
 
   return result;
+}
+
+function buildRuleExecutionFailureFinding(
+  rule: ResolvedRule,
+  error: unknown,
+  config: ResolvedBloktorConfig,
+): Finding {
+  const sourceHint =
+    rule.source === "plugin"
+      ? `plugin rule "${rule.id}" (${rule.pluginName ?? rule.pluginNamespace ?? "unknown plugin"})`
+      : `rule "${rule.id}"`;
+  const message = sanitizeErrorMessage(error, [
+    config.token,
+    process.env.STORYBLOK_OAUTH_TOKEN,
+    process.env.STORYBLOK_TOKEN,
+  ]);
+
+  return {
+    ruleId: rule.id,
+    severity: "error",
+    message: `${sourceHint} failed during check(): ${message}`,
+    target: { type: "space" },
+    suggestion:
+      rule.source === "plugin"
+        ? `Fix the plugin rule implementation or disable "${rule.id}" in config.`
+        : `This is an internal rule execution failure. Open an issue with the rule id and stack context.`,
+  };
 }
 
 async function loadRequiredData(
