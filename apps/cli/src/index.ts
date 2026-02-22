@@ -3,6 +3,7 @@
 import { Command } from "commander";
 
 import { handleCheckCommand } from "./commands/check.js";
+import { handleCreatePluginCommand } from "./commands/create-plugin.js";
 import { handleCreateRuleCommand } from "./commands/create-rule.js";
 import { handleDiagnoseCommand } from "./commands/diagnose.js";
 import { handleDiffCommand } from "./commands/diff.js";
@@ -157,6 +158,21 @@ program
   .option("--force", "Overwrite existing files")
   .action(async (options) => {
     await handleCreateRuleCommand(options);
+  });
+
+program
+  .command("create-plugin")
+  .description("Generator fuer ein neues Bloktor-Plugin-Package")
+  .requiredOption(
+    "--name <package>",
+    "Plugin package name, e.g. bloktor-plugin-example or @scope/bloktor-plugin-example"
+  )
+  .option("--namespace <name>", "Rule namespace (default: package suffix after bloktor-plugin-)")
+  .option("--rule-name <name>", "Starter rule name", "example-rule")
+  .option("--out-dir <path>", "Output directory (default: package folder)")
+  .option("--force", "Overwrite existing generated files")
+  .action(async (options) => {
+    await handleCreatePluginCommand(options);
   });
 
 program.parseAsync(process.argv).catch((error: unknown) => {

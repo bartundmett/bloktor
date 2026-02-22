@@ -4,6 +4,23 @@
 
 ---
 
+## Schnellstart mit CLI Scaffold
+
+Nutze den Generator, um ein lauffaehiges Plugin-Template zu erzeugen:
+
+```bash
+bloktor create-plugin --name bloktor-plugin-example
+```
+
+Optional:
+- `--namespace <name>` ueberschreibt den Rule-Namespace
+- `--rule-name <name>` setzt den Starter-Rule-Namen
+- `--out-dir <path>` setzt den Zielordner
+
+Der Generator erstellt `package.json`, `index.ts`, `rules/`, `tests/` und eine `README.md`.
+
+---
+
 ## Warum JavaScript Config statt JSON
 
 Die erste Version der PRD definiert `.bloktorrc.json` als Config-Format. Das funktioniert für einfache Rule-Konfigurationen, bricht aber sobald Plugins ins Spiel kommen.
@@ -1046,4 +1063,3 @@ Wenn CI-Integration kommt, wird `bloktor.config.js` als Alternative eingeführt.
 Plugin API wird veröffentlicht. `bloktor.config.js` wird zum empfohlenen Format. `.bloktorrc.json` bleibt als Fallback für einfache Setups ohne Plugins.
 
 Kein Breaking Change. `.bloktorrc.json` wird nie entfernt. Wer Plugins nutzen will, migriert zu `bloktor.config.js`. Wer nicht, bleibt auf JSON.
-

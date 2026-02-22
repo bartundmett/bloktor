@@ -117,3 +117,17 @@ JSON fallback config also supports `extends` without plugin imports:
   }
 }
 ```
+
+## Plugin Scaffolding
+
+Bootstrap a publishable plugin package:
+
+```bash
+npm run -w @bloktor/cli dev -- create-plugin --name bloktor-plugin-example
+```
+
+This generates:
+- `package.json` + `tsconfig.json` for a standalone TypeScript plugin package
+- `index.ts` with `meta`, `rules`, and preset `configs`
+- `rules/example-rule.ts` starter rule
+- `tests/example-rule.test.ts` using `RuleTester`
