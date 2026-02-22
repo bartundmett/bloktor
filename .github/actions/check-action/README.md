@@ -25,6 +25,8 @@ For external consumption from this repository, use a version tag:
 - `upload-sarif` (optional, default `false`): upload SARIF to code scanning.
 - `extra-args` (optional): extra flags appended to `bloktor check`.
 
+When `comment: true`, the action upserts one PR comment and uses the generated Markdown report as body content.
+
 ## Outputs
 
 - `error-count`
