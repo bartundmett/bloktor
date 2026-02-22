@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 
-import { writeInitConfig } from "bloktor";
+import { writeInitConfig } from "@bloktor/core";
 
 export interface InitCommandOptions {
   force?: boolean;

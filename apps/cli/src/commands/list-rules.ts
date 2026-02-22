@@ -1,4 +1,4 @@
-import { listRules } from "bloktor";
+import { listRules } from "@bloktor/core";
 
 export interface ListRulesCommandOptions {
   config?: string;

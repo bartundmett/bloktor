@@ -1,7 +1,23 @@
 {
-  "name": "@bloktor/cli",
+  "name": "bloktor",
   "version": "0.1.0",
   "type": "module",
+  "main": "dist/lib/index.js",
+  "types": "dist/lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/lib/index.d.ts",
+      "import": "./dist/lib/index.js"
+    },
+    "./api": {
+      "types": "./dist/lib/api/index.d.ts",
+      "import": "./dist/lib/api/index.js"
+    },
+    "./testing": {
+      "types": "./dist/lib/testing/index.d.ts",
+      "import": "./dist/lib/testing/index.js"
+    }
+  },
   "bin": {
     "bloktor": "dist/index.js"
   },
@@ -14,7 +30,7 @@
   },
   "dependencies": {
     "@clack/prompts": "^0.10.1",
-    "bloktor": "0.1.0",
+    "@bloktor/core": "0.1.0",
     "commander": "^13.1.0"
   },
   "devDependencies": {

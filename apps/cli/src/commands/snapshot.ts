@@ -1,4 +1,4 @@
-import { runSnapshot, runSnapshotInspect, runSnapshotList } from "bloktor";
+import { runSnapshot, runSnapshotInspect, runSnapshotList } from "@bloktor/core";
 
 export interface SnapshotCommandOptions {
   space?: string;

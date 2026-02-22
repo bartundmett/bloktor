@@ -2,8 +2,8 @@ import { confirm, intro, isCancel, note, outro, select } from "@clack/prompts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { runCheck, runFix, StoryblokManagementApiClient } from "bloktor";
-import type { Finding, FixKind, FixResult, ResolvedRule } from "bloktor";
+import { runCheck, runFix, StoryblokManagementApiClient } from "@bloktor/core";
+import type { Finding, FixKind, FixResult, ResolvedRule } from "@bloktor/core";
 
 export interface FixCommandOptions {
   space?: string;

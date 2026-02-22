@@ -2,10 +2,10 @@
 
 Foundation for the Bloktor product family:
 
-- `packages/bloktor`: core engine, plugin API, built-in rules, reporters, testing utilities.
+- `packages/bloktor` (`@bloktor/core`): core engine, plugin API, built-in rules, reporters, testing utilities.
 - `packages/config-recommended`: official shareable recommended config package.
 - `packages/config-strict`: official shareable strict config package.
-- `apps/cli`: CLI (`bloktor`) built on top of the core package.
+- `apps/cli` (`bloktor`): npm CLI package with `npx bloktor` command and re-exported core API.
 - `apps/macos`: reserved for a future native macOS app.
 - `.github/actions/check-action`: reusable CI action for `bloktor check`.
 - `.github/workflows/bloktor-check.yml`: example CI workflow with SARIF upload.
@@ -124,7 +124,7 @@ JSON fallback config also supports `extends` without plugin imports:
 Bootstrap a publishable plugin package:
 
 ```bash
-npm run -w @bloktor/cli dev -- create-plugin --name bloktor-plugin-example
+npm run -w bloktor dev -- create-plugin --name bloktor-plugin-example
 ```
 
 This generates:
@@ -138,7 +138,7 @@ This generates:
 Bootstrap a shareable config package:
 
 ```bash
-npm run -w @bloktor/cli dev -- create-config --name bloktor-config-acme
+npm run -w bloktor dev -- create-config --name bloktor-config-acme
 ```
 
 Optional `--preset strict` scaffolds from `bloktor-config-strict` instead of `bloktor-config-recommended`.
@@ -149,7 +149,7 @@ Plugin package journey:
 
 ```bash
 # 1) scaffold
-npm run -w @bloktor/cli dev -- create-plugin --name bloktor-plugin-acme
+npm run -w bloktor dev -- create-plugin --name bloktor-plugin-acme
 
 # 2) implement + validate inside generated package
 cd bloktor-plugin-acme
@@ -166,7 +166,7 @@ Shareable config package journey:
 
 ```bash
 # 1) scaffold
-npm run -w @bloktor/cli dev -- create-config --name bloktor-config-acme --preset recommended
+npm run -w bloktor dev -- create-config --name bloktor-config-acme --preset recommended
 
 # 2) tune rules + validate package shape
 cd bloktor-config-acme

@@ -5,8 +5,8 @@ import {
   formatTerminalReport,
   parseInlineRuleOverride,
   runCheck
-} from "bloktor";
-import type { ReporterFormat, RuleSetting } from "bloktor";
+} from "@bloktor/core";
+import type { ReporterFormat, RuleSetting } from "@bloktor/core";
 
 export interface CheckCommandOptions {
   space?: string;

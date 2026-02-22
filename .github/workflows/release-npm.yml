@@ -9,7 +9,7 @@ on:
         type: choice
         options:
           - bloktor
-          - "@bloktor/cli"
+          - "@bloktor/core"
           - bloktor-config-recommended
           - bloktor-config-strict
       npm_tag:

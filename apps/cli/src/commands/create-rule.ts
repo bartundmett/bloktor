@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import type { RuleCategory } from "bloktor";
+import type { RuleCategory } from "@bloktor/core";
 
 const RULE_CATEGORIES: RuleCategory[] = [
   "schema",

@@ -14,7 +14,7 @@ Process:
 2. Run **Release NPM Package** workflow.
 3. Select workspace package:
    - `bloktor`
-   - `@bloktor/cli`
+   - `@bloktor/core`
    - `bloktor-config-recommended`
    - `bloktor-config-strict`
 4. Start with `dry_run=true`, then re-run with `dry_run=false`.
@@ -31,7 +31,7 @@ npm run build
 npm test
 npm run typecheck
 npm publish -w bloktor --dry-run --tag next
-npm publish -w @bloktor/cli --dry-run --tag next --access public
+npm publish -w @bloktor/core --dry-run --tag next --access public
 npm publish -w bloktor-config-recommended --dry-run --tag next
 npm publish -w bloktor-config-strict --dry-run --tag next
 ```

@@ -1,5 +1,5 @@
-import { runDiff } from "bloktor";
-import type { DiffClassification } from "bloktor";
+import { runDiff } from "@bloktor/core";
+import type { DiffClassification } from "@bloktor/core";
 
 export interface DiffCommandOptions {
   space?: string;

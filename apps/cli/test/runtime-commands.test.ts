@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   runDiff: vi.fn()
 }));
 
-vi.mock("bloktor", () => ({
+vi.mock("@bloktor/core", () => ({
   runCheck: mocks.runCheck,
   formatJsonReport: mocks.formatJsonReport,
   formatMarkdownReport: mocks.formatMarkdownReport,

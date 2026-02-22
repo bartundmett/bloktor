@@ -11,11 +11,11 @@
     "packages/*"
   ],
   "scripts": {
-    "build": "npm run -w bloktor build && npm run -w @bloktor/cli build",
-    "dev": "npm run -w bloktor build && npm run -w @bloktor/cli dev",
-    "test": "npm run -w bloktor test && npm run -w @bloktor/cli test",
-    "typecheck": "npm run -w bloktor build && npm run -w bloktor typecheck && npm run -w @bloktor/cli typecheck",
-    "clean": "npm run -w bloktor clean && npm run -w @bloktor/cli clean"
+    "build": "npm run -w @bloktor/core build && npm run -w bloktor build",
+    "dev": "npm run -w @bloktor/core build && npm run -w bloktor dev",
+    "test": "npm run -w @bloktor/core test && npm run -w bloktor test",
+    "typecheck": "npm run -w @bloktor/core build && npm run -w @bloktor/core typecheck && npm run -w bloktor typecheck",
+    "clean": "npm run -w @bloktor/core clean && npm run -w bloktor clean"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",

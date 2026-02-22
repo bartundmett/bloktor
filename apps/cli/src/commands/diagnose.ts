@@ -1,5 +1,5 @@
-import { diagnose, parseInlineRuleOverride } from "bloktor";
-import type { FailPolicy, RuleSetting } from "bloktor";
+import { diagnose, parseInlineRuleOverride } from "@bloktor/core";
+import type { FailPolicy, RuleSetting } from "@bloktor/core";
 
 export interface DiagnoseCommandOptions {
   space?: string;
