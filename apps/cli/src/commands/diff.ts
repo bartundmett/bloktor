@@ -1,6 +1,8 @@
 import { runDiff } from "@bloktor/core";
 import type { DiffClassification } from "@bloktor/core";
 
+import { parseOptionalRegion, parseOptionalSpace } from "./options.js";
+
 export interface DiffCommandOptions {
   space?: string;
   source?: string;
@@ -14,10 +16,10 @@ export interface DiffCommandOptions {
 
 export async function handleDiffCommand(options: DiffCommandOptions): Promise<number> {
   const result = await runDiff({
-    spaceId: parseOptionalNumber(options.space),
+    spaceId: parseOptionalSpace(options.space),
     source: options.source,
     configPath: options.config,
-    region: options.region,
+    region: parseOptionalRegion(options.region),
     token: options.token,
     cachePath: options.cacheFile,
     writeCache: options.writeCache,
@@ -86,17 +88,4 @@ function severityRank(classification: DiffClassification): number {
     default:
       return 4;
   }
-}
-
-function parseOptionalNumber(value: string | undefined): number | undefined {
-  if (!value) {
-    return undefined;
-  }
-
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error(`--space must be a positive integer. Received: ${value}`);
-  }
-
-  return parsed;
 }

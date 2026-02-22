@@ -197,3 +197,8 @@ npm run typecheck
 ```
 
 Release and action runbooks: `docs/RELEASING.md`.
+
+Project governance:
+
+- Contribution guide: `CONTRIBUTING.md`
+- Changelog: `CHANGELOG.md`

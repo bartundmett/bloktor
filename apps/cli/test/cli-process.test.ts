@@ -95,6 +95,14 @@ describe("cli process smoke", () => {
     expect(result.stderr).toContain("bloktor failed:");
     expect(result.stderr).toContain('Package name must start with "bloktor-plugin-"');
   });
+
+  it("returns non-zero and prints error for invalid region option", async () => {
+    const result = await runCli(["check", "--region", "moon"]);
+
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("bloktor failed:");
+    expect(result.stderr).toContain("--region must be one of: eu|us|ca|ap");
+  });
 });
 
 interface CliResult {

@@ -17,6 +17,7 @@ import {
   handleSnapshotInspectCommand,
   handleSnapshotListCommand,
 } from "./commands/snapshot.js";
+import { parseOptionalRegion } from "./commands/options.js";
 
 const program = new Command();
 
@@ -30,7 +31,7 @@ program
   .description("Check a space against configured rules.")
   .option("--space <id>", "Storyblok space id")
   .option("--config <path>", "Config path")
-  .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
+  .option("--region <region>", "Storyblok region (eu/us/ca/ap)", parseRegionOption)
   .option("--token <token>", "Storyblok management token")
   .option("--format <format>", "terminal|json|markdown|sarif", "terminal")
   .option(
@@ -49,7 +50,7 @@ program
   .description("Generate a consolidated diagnostics report for CI and automation.")
   .option("--space <id>", "Storyblok space id")
   .option("--config <path>", "Config path")
-  .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
+  .option("--region <region>", "Storyblok region (eu/us/ca/ap)", parseRegionOption)
   .option("--token <token>", "Storyblok management token")
   .option(
     "--rule <rule=level>",
@@ -69,7 +70,7 @@ program
   .description("Run fixable rules (dry-run by default).")
   .option("--space <id>", "Storyblok space id")
   .option("--config <path>", "Config path")
-  .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
+  .option("--region <region>", "Storyblok region (eu/us/ca/ap)", parseRegionOption)
   .option("--token <token>", "Storyblok management token")
   .option("--apply", "Apply fix operations (dry-run is default)")
   .option("--dry-run", "Only preview changes")
@@ -94,7 +95,7 @@ program
     "Source schema path or source space id. If omitted, uses cached snapshot.",
   )
   .option("--config <path>", "Config path")
-  .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
+  .option("--region <region>", "Storyblok region (eu/us/ca/ap)", parseRegionOption)
   .option("--token <token>", "Storyblok management token")
   .option(
     "--cache-file <path>",
@@ -111,7 +112,7 @@ const snapshotCommand = program
   .description("Write a local schema snapshot to .bloktor/snapshots.")
   .option("--space <id>", "Storyblok space id")
   .option("--config <path>", "Config path")
-  .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
+  .option("--region <region>", "Storyblok region (eu/us/ca/ap)", parseRegionOption)
   .option("--token <token>", "Storyblok management token")
   .option("--out <path>", "Output snapshot path (default: .bloktor/snapshots/space-<id>.json)")
   .option("--format <format>", "terminal|json", "terminal")
@@ -206,4 +207,13 @@ program.parseAsync(process.argv).catch((error: unknown) => {
 
 function collect(value: string, previous: string[]): string[] {
   return [...previous, value];
+}
+
+function parseRegionOption(value: string): string {
+  const region = parseOptionalRegion(value);
+  if (!region) {
+    throw new Error("--region must not be empty.");
+  }
+
+  return region;
 }

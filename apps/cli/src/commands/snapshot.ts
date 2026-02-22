@@ -1,5 +1,7 @@
 import { runSnapshot, runSnapshotInspect, runSnapshotList } from "@bloktor/core";
 
+import { parseOptionalRegion, parseOptionalSpace } from "./options.js";
+
 export interface SnapshotCommandOptions {
   space?: string;
   config?: string;
@@ -11,9 +13,9 @@ export interface SnapshotCommandOptions {
 
 export async function handleSnapshotCommand(options: SnapshotCommandOptions): Promise<number> {
   const result = await runSnapshot({
-    spaceId: parseOptionalNumber(options.space),
+    spaceId: parseOptionalSpace(options.space),
     configPath: options.config,
-    region: options.region,
+    region: parseOptionalRegion(options.region),
     token: options.token,
     outPath: options.out,
   });
@@ -136,17 +138,4 @@ function formatTerminalSnapshotInspect(
   }
 
   return lines.join("\n");
-}
-
-function parseOptionalNumber(value: string | undefined): number | undefined {
-  if (!value) {
-    return undefined;
-  }
-
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error(`--space must be a positive integer. Received: ${value}`);
-  }
-
-  return parsed;
 }

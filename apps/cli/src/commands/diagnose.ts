@@ -1,6 +1,8 @@
 import { diagnose, parseInlineRuleOverride } from "@bloktor/core";
 import type { FailPolicy, RuleSetting } from "@bloktor/core";
 
+import { parseOptionalRegion, parseOptionalSpace } from "./options.js";
+
 export interface DiagnoseCommandOptions {
   space?: string;
   config?: string;
@@ -19,8 +21,8 @@ export async function handleDiagnoseCommand(options: DiagnoseCommandOptions): Pr
 
   const result = await diagnose({
     configPath: options.config,
-    spaceId: parseOptionalNumber(options.space),
-    region: options.region,
+    spaceId: parseOptionalSpace(options.space),
+    region: parseOptionalRegion(options.region),
     token: options.token,
     ruleOverrides,
     failOn,
@@ -71,19 +73,6 @@ function formatTerminalDiagnose(
   }
 
   return lines.join("\n");
-}
-
-function parseOptionalNumber(value: string | undefined): number | undefined {
-  if (!value) {
-    return undefined;
-  }
-
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error(`--space must be a positive integer. Received: ${value}`);
-  }
-
-  return parsed;
 }
 
 function parseOptionalLimit(value: string | undefined): number {

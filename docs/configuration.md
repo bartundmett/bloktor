@@ -58,17 +58,21 @@ If a JSON config chain includes plugin objects, Bloktor fails with an explicit e
 
 ## Config fields
 
-- `space?: number`
-- `region?: string` (defaults to `"eu"`)
-- `token?: string` (can also come from `STORYBLOK_OAUTH_TOKEN` or `STORYBLOK_TOKEN`)
-- `extends?: BloktorConfigInput[]`
-- `plugins?: Record<string, BloktorPlugin>`
-- `rules?: Record<string, RuleSetting>`
-- `settings?: Record<string, unknown>`
-- `ignore?: string[]`
-- `compareWith?: Record<string, { space: number; region?: string }>`
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `space` | `number` | — | Target Storyblok space ID |
+| `region` | `"eu" \| "us" \| "ca" \| "ap"` | `"eu"` | API region for space requests |
+| `token` | `string` | env lookup | Management API token (CLI/config/env resolution still applies) |
+| `extends` | `BloktorConfigInput[]` | `[]` | Presets or config modules to merge |
+| `plugins` | `Record<string, BloktorPlugin>` | `{}` | Plugin map by namespace |
+| `rules` | `Record<string, RuleSetting>` | `{}` | Rule severity/options map |
+| `settings` | `Record<string, unknown>` | `{}` | Global plugin/rule settings |
+| `ignore` | `string[]` | `[]` | Target patterns to suppress findings |
+| `compareWith` | `Record<string, { space: number; region?: string }>` | `{}` | Named reference spaces for drift rules |
 
 `compareWith` references are used by drift rules as source targets. Bloktor currently uses one management token per run, so that token must have access to every referenced space.
+
+CLI-only inputs such as `--config`, `--rule`, and `--strict` are runtime flags and are not persisted config fields.
 
 ## Rule settings
 

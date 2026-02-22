@@ -19,6 +19,8 @@ Bloktor is a Storyblok quality and governance toolkit:
 
 - [Output contracts](./CONTRACTS.md): machine-readable schema compatibility policy
 - [Release process](./RELEASING.md): publish and release workflows
+- [Contribution guide](../CONTRIBUTING.md): local setup and PR expectations
+- [Changelog](../CHANGELOG.md): release notes and notable changes
 
 ## See also
 

@@ -78,6 +78,25 @@ describe("check command runtime", () => {
     expect(logSpy).toHaveBeenCalledWith("terminal report");
   });
 
+  it("normalizes region values before passing to runCheck", async () => {
+    mocks.runCheck.mockResolvedValue({
+      counts: { error: 0, warn: 0, info: 0 },
+    });
+
+    const exitCode = await handleCheckCommand({
+      region: "US",
+    });
+
+    expect(exitCode).toBe(0);
+    expect(mocks.runCheck).toHaveBeenCalledWith({
+      configPath: undefined,
+      spaceId: undefined,
+      region: "us",
+      token: undefined,
+      ruleOverrides: {},
+    });
+  });
+
   it("returns 1 when errors exist and prints json format", async () => {
     mocks.runCheck.mockResolvedValue({
       counts: { error: 2, warn: 0, info: 0 },
@@ -110,6 +129,14 @@ describe("check command runtime", () => {
         space: "abc",
       }),
     ).rejects.toThrow("--space must be a positive integer");
+  });
+
+  it("rejects invalid --region values", async () => {
+    await expect(
+      handleCheckCommand({
+        region: "moon",
+      }),
+    ).rejects.toThrow("--region must be one of: eu|us|ca|ap");
   });
 });
 

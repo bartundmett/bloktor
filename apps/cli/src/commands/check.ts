@@ -8,6 +8,8 @@ import {
 } from "@bloktor/core";
 import type { ReporterFormat, RuleSetting } from "@bloktor/core";
 
+import { parseOptionalRegion, parseOptionalSpace } from "./options.js";
+
 export interface CheckCommandOptions {
   space?: string;
   config?: string;
@@ -23,8 +25,8 @@ export async function handleCheckCommand(options: CheckCommandOptions): Promise<
 
   const result = await runCheck({
     configPath: options.config,
-    spaceId: parseOptionalNumber(options.space),
-    region: options.region,
+    spaceId: parseOptionalSpace(options.space),
+    region: parseOptionalRegion(options.region),
     token: options.token,
     ruleOverrides: overrides,
   });
@@ -50,20 +52,6 @@ export async function handleCheckCommand(options: CheckCommandOptions): Promise<
   }
 
   return 0;
-}
-
-function parseOptionalNumber(value: string | undefined): number | undefined {
-  if (!value) {
-    return undefined;
-  }
-
-  const number = Number(value);
-
-  if (!Number.isInteger(number) || number <= 0) {
-    throw new Error(`--space must be a positive integer. Received: ${value}`);
-  }
-
-  return number;
 }
 
 function combineRuleOverrides(ruleFlags: string[]): Record<string, RuleSetting> {
