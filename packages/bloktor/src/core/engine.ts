@@ -121,12 +121,18 @@ export async function runEngine(input: EngineRunInput): Promise<CheckRunResult> 
 
   const counts = countFindings(findings);
 
-  return {
+  const result: CheckRunResult = {
     space: data.space,
     findings,
     counts,
     activeRules
   };
+
+  if (input.includeDataSnapshot) {
+    result.data = data;
+  }
+
+  return result;
 }
 
 async function loadRequiredData(

@@ -68,7 +68,8 @@ export async function runCheck(options: RunCheckOptions = {}): Promise<RunCheckR
     config,
     spaceId,
     region,
-    apiClient
+    apiClient,
+    includeDataSnapshot: options.includeDataSnapshot
   });
 
   return {

@@ -307,6 +307,7 @@ export interface EngineRunInput {
   spaceId: number;
   region: string;
   apiClient: BloktorApiClient;
+  includeDataSnapshot?: boolean;
 }
 
 export interface CheckRunResult {
@@ -314,6 +315,7 @@ export interface CheckRunResult {
   findings: Finding[];
   counts: Record<FindingSeverity, number>;
   activeRules: ResolvedRule[];
+  data?: EngineDataSnapshot;
 }
 
 export interface RunCheckOptions {
@@ -324,6 +326,39 @@ export interface RunCheckOptions {
   token?: string;
   ruleOverrides?: Record<string, RuleSetting>;
   apiClient?: BloktorApiClient;
+  includeDataSnapshot?: boolean;
+}
+
+export type HealthScoreLabel = "Excellent" | "Good" | "Needs work" | "Critical";
+
+export interface HealthScore {
+  score: number;
+  label: HealthScoreLabel;
+}
+
+export interface DiagnoseSummary {
+  errors: number;
+  warnings: number;
+  info: number;
+  total: number;
+  activeRules: number;
+}
+
+export interface DiagnoseResult {
+  score: HealthScore;
+  summary: DiagnoseSummary;
+  findings: Finding[];
+  counts: Record<FindingSeverity, number>;
+  activeRuleIds: string[];
+  space: SpaceData;
+  components: Component[];
+  componentGroups: ComponentGroup[];
+  datasources?: Datasource[];
+  spaceRoles?: SpaceRole[];
+  workflows?: Workflow[];
+  presets?: Preset[];
+  stories?: StorySummary[];
+  configPath: string | null;
 }
 
 export interface ListRulesOptions {

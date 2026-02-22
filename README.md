@@ -19,6 +19,23 @@ npm run build
 npm test
 ```
 
+## Programmatic API
+
+Use the diagnostics API for MCP servers, automation, or a future desktop app:
+
+```ts
+import { diagnose } from "bloktor/api";
+
+const result = await diagnose({
+  spaceId: 12345,
+  token: process.env.STORYBLOK_OAUTH_TOKEN,
+  configPath: "bloktor.config.js"
+});
+
+console.log(result.score); // { score: 72, label: "Needs work" }
+console.log(result.summary); // { errors, warnings, info, total, activeRules }
+```
+
 ## CI Action
 
 Use the local reusable action:

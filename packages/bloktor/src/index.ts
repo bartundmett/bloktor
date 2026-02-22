@@ -10,6 +10,7 @@ export { formatSarifReport } from "./reporter/sarif.js";
 export { formatTerminalReport } from "./reporter/terminal.js";
 
 export { StoryblokManagementApiClient } from "./api/client.js";
+export { calculateHealthScore, diagnose } from "./api/diagnose.js";
 
 export { builtInPlugin } from "./rules/index.js";
 
@@ -23,12 +24,16 @@ export type {
   Component,
   ComponentGroup,
   DataRequirement,
+  DiagnoseResult,
+  DiagnoseSummary,
   Datasource,
   DatasourceEntry,
   DiffClassification,
   EngineDataSnapshot,
   Finding,
   FindingSeverity,
+  HealthScore,
+  HealthScoreLabel,
   FixPlanItem,
   FixKind,
   FixContext,
