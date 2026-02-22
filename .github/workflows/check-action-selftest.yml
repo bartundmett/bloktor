@@ -1,0 +1,28 @@
+name: Check Action Selftest
+
+on:
+  pull_request:
+    paths:
+      - ".github/actions/check-action/**"
+      - ".github/workflows/check-action-selftest.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/actions/check-action/**"
+      - ".github/workflows/check-action-selftest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run check-action selftests
+        shell: bash
+        run: |
+          bash .github/actions/check-action/test/selftest.sh

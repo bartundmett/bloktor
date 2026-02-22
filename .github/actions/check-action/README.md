@@ -2,6 +2,8 @@
 
 Reusable GitHub Action wrapper for `bloktor check`.
 
+The action has selftests at `.github/actions/check-action/test/selftest.sh` and CI coverage via `.github/workflows/check-action-selftest.yml`.
+
 ## Inputs
 
 - `space` (required): Storyblok space id.

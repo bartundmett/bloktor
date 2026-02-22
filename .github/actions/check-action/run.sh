@@ -99,7 +99,7 @@ const counts = parsed.counts || {};
 const errorCount = Number(counts.error || 0);
 const warnCount = Number(counts.warn || 0);
 const infoCount = Number(counts.info || 0);
-process.stdout.write(`${errorCount} ${warnCount} ${infoCount} ${errorCount + warnCount + infoCount}`);
+process.stdout.write(`${errorCount} ${warnCount} ${infoCount} ${errorCount + warnCount + infoCount}\n`);
 NODE
 )
 
