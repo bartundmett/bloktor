@@ -131,3 +131,13 @@ This generates:
 - `index.ts` with `meta`, `rules`, and preset `configs`
 - `rules/example-rule.ts` starter rule
 - `tests/example-rule.test.ts` using `RuleTester`
+
+## Config Scaffolding
+
+Bootstrap a shareable config package:
+
+```bash
+npm run -w @bloktor/cli dev -- create-config --name bloktor-config-acme
+```
+
+Optional `--preset strict` scaffolds from `bloktor-config-strict` instead of `bloktor-config-recommended`.

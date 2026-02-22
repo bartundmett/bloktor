@@ -3,6 +3,7 @@
 import { Command } from "commander";
 
 import { handleCheckCommand } from "./commands/check.js";
+import { handleCreateConfigCommand } from "./commands/create-config.js";
 import { handleCreatePluginCommand } from "./commands/create-plugin.js";
 import { handleCreateRuleCommand } from "./commands/create-rule.js";
 import { handleDiagnoseCommand } from "./commands/diagnose.js";
@@ -173,6 +174,20 @@ program
   .option("--force", "Overwrite existing generated files")
   .action(async (options) => {
     await handleCreatePluginCommand(options);
+  });
+
+program
+  .command("create-config")
+  .description("Generator fuer ein neues Shareable-Config-Package")
+  .requiredOption(
+    "--name <package>",
+    "Config package name, e.g. bloktor-config-acme or @scope/bloktor-config-acme"
+  )
+  .option("--preset <preset>", "recommended|strict", "recommended")
+  .option("--out-dir <path>", "Output directory (default: package folder)")
+  .option("--force", "Overwrite existing generated files")
+  .action(async (options) => {
+    await handleCreateConfigCommand(options);
   });
 
 program.parseAsync(process.argv).catch((error: unknown) => {

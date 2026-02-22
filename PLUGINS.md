@@ -19,6 +19,14 @@ Optional:
 
 Der Generator erstellt `package.json`, `index.ts`, `rules/`, `tests/` und eine `README.md`.
 
+Fuer Shareable Configs:
+
+```bash
+bloktor create-config --name bloktor-config-acme --preset recommended
+```
+
+Das erzeugt ein Config-Package, das auf `bloktor-config-recommended` oder `bloktor-config-strict` aufsetzt.
+
 ---
 
 ## Warum JavaScript Config statt JSON
