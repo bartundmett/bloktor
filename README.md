@@ -142,3 +142,52 @@ npm run -w @bloktor/cli dev -- create-config --name bloktor-config-acme
 ```
 
 Optional `--preset strict` scaffolds from `bloktor-config-strict` instead of `bloktor-config-recommended`.
+
+## Scaffold To Publish
+
+Plugin package journey:
+
+```bash
+# 1) scaffold
+npm run -w @bloktor/cli dev -- create-plugin --name bloktor-plugin-acme
+
+# 2) implement + validate inside generated package
+cd bloktor-plugin-acme
+npm install
+npm run typecheck
+npm test
+npm run build
+
+# 3) publish rehearsal
+npm publish --dry-run --tag next
+```
+
+Shareable config package journey:
+
+```bash
+# 1) scaffold
+npm run -w @bloktor/cli dev -- create-config --name bloktor-config-acme --preset recommended
+
+# 2) tune rules + validate package shape
+cd bloktor-config-acme
+npm install
+npm publish --dry-run --tag next
+```
+
+Consumer config example:
+
+```js
+import { defineConfig } from "bloktor";
+import acmePlugin from "bloktor-plugin-acme";
+import acmeConfig from "bloktor-config-acme";
+
+export default defineConfig({
+  extends: [acmeConfig],
+  plugins: {
+    acme: acmePlugin
+  },
+  rules: {
+    "acme/example-rule": "warn"
+  }
+});
+```

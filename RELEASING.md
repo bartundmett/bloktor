@@ -24,6 +24,18 @@ Notes:
 - `dry_run=true` no longer requires `NPM_TOKEN` and is safe for rehearsal.
 - `dry_run=false` requires `NPM_TOKEN` and publishes with provenance.
 
+Local package rehearsal (optional, before workflow dispatch):
+
+```bash
+npm run build
+npm test
+npm run typecheck
+npm publish -w bloktor --dry-run --tag next
+npm publish -w @bloktor/cli --dry-run --tag next --access public
+npm publish -w bloktor-config-recommended --dry-run --tag next
+npm publish -w bloktor-config-strict --dry-run --tag next
+```
+
 ## check-action tags
 
 Manual tag workflow: `.github/workflows/release-check-action.yml`.

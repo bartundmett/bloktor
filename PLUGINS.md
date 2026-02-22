@@ -27,6 +27,15 @@ bloktor create-config --name bloktor-config-acme --preset recommended
 
 Das erzeugt ein Config-Package, das auf `bloktor-config-recommended` oder `bloktor-config-strict` aufsetzt.
 
+Scaffold-to-publish Kurzablauf:
+
+1. Scaffold erzeugen (`create-plugin` oder `create-config`).
+2. Regel-Logik/Rule-Settings anpassen.
+3. Lokal validieren (`npm run typecheck`, `npm test`, `npm run build`).
+4. Publish-Rehearsal (`npm publish --dry-run --tag next`).
+5. Erst danach mit echtem Tag veroeffentlichen (`npm publish --tag latest`).
+6. In Consumer-Projekt via `plugins` + `rules` oder `extends` einbinden.
+
 ---
 
 ## Warum JavaScript Config statt JSON
