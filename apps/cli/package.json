@@ -4,15 +4,15 @@
   "type": "module",
   "description": "CLI for linting and governing Storyblok spaces with Bloktor.",
   "license": "MIT",
-  "author": "Ben",
+  "author": "Benedikt Grimm",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bloktor/bloktor.git",
+    "url": "git+https://github.com/bartundmett/bloktor.git",
     "directory": "apps/cli"
   },
-  "homepage": "https://github.com/bloktor/bloktor#readme",
+  "homepage": "https://github.com/bartundmett/bloktor#readme",
   "bugs": {
-    "url": "https://github.com/bloktor/bloktor/issues"
+    "url": "https://github.com/bartundmett/bloktor/issues"
   },
   "keywords": [
     "bloktor",

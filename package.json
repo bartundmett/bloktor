@@ -5,14 +5,14 @@
   "type": "module",
   "description": "Monorepo for Bloktor, a Storyblok linting and governance toolkit.",
   "license": "MIT",
-  "author": "Ben",
+  "author": "Benedikt Grimm",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bloktor/bloktor.git"
+    "url": "git+https://github.com/bartundmett/bloktor.git"
   },
-  "homepage": "https://github.com/bloktor/bloktor#readme",
+  "homepage": "https://github.com/bartundmett/bloktor#readme",
   "bugs": {
-    "url": "https://github.com/bloktor/bloktor/issues"
+    "url": "https://github.com/bartundmett/bloktor/issues"
   },
   "keywords": [
     "bloktor",

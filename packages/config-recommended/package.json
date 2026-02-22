@@ -4,15 +4,15 @@
   "type": "module",
   "description": "Official recommended preset config for Bloktor.",
   "license": "MIT",
-  "author": "Ben",
+  "author": "Benedikt Grimm",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bloktor/bloktor.git",
+    "url": "git+https://github.com/bartundmett/bloktor.git",
     "directory": "packages/config-recommended"
   },
-  "homepage": "https://github.com/bloktor/bloktor#readme",
+  "homepage": "https://github.com/bartundmett/bloktor#readme",
   "bugs": {
-    "url": "https://github.com/bloktor/bloktor/issues"
+    "url": "https://github.com/bartundmett/bloktor/issues"
   },
   "main": "index.js",
   "types": "index.d.ts",
