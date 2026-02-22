@@ -19,6 +19,8 @@ npx bloktor fix --apply --yes
 npx bloktor check --strict
 ```
 
+`fix --apply` is not transactional. If an operation fails midway, earlier operations remain applied. Review the fix report (`applied`/`skipped`) before rerunning.
+
 ## Baseline drift tracking
 
 Capture a baseline snapshot from a trusted space:
@@ -38,6 +40,11 @@ Compare two spaces directly and update cache:
 ```bash
 npx bloktor diff --space 12345 --source space:67890 --write-cache
 ```
+
+Notes:
+
+- Rename detection in diff output is heuristic (`field-renamed`) and may be ambiguous when multiple fields share similar type/position characteristics.
+- Cross-space checks use the same token for source and target; ensure the token can access both spaces.
 
 Inspect local snapshots:
 

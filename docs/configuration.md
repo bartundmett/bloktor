@@ -68,6 +68,8 @@ If a JSON config chain includes plugin objects, Bloktor fails with an explicit e
 - `ignore?: string[]`
 - `compareWith?: Record<string, { space: number; region?: string }>`
 
+`compareWith` references are used by drift rules as source targets. Bloktor currently uses one management token per run, so that token must have access to every referenced space.
+
 ## Rule settings
 
 Each rule supports:
@@ -138,5 +140,7 @@ In JSON config:
 
 - `"extends": ["recommended"]`
 - `"extends": ["strict"]`
+
+`strict` is intentionally fail-fast: it elevates all rules to `error` and tightens selected thresholds (`schema/max-fields`, `hierarchy/max-nesting-depth`, `best-practice/require-tab-structure`, `best-practice/require-blok-min-max`).
 
 See the [Rule Reference](./rules.md) for what each preset includes. See also [Extensions](./extensions.md) for plugin and custom rule wiring.

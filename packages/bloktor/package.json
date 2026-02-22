@@ -2,6 +2,25 @@
   "name": "@bloktor/core",
   "version": "0.1.0",
   "type": "module",
+  "description": "Core engine, rules, reporters, and API client for Bloktor.",
+  "license": "MIT",
+  "author": "Ben",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bloktor/bloktor.git",
+    "directory": "packages/bloktor"
+  },
+  "homepage": "https://github.com/bloktor/bloktor#readme",
+  "bugs": {
+    "url": "https://github.com/bloktor/bloktor/issues"
+  },
+  "keywords": [
+    "bloktor",
+    "storyblok",
+    "lint",
+    "governance",
+    "api"
+  ],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -18,8 +37,12 @@
       "import": "./dist/testing/index.js"
     }
   },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "npm run clean && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "clean": "rm -rf dist tsconfig.tsbuildinfo",

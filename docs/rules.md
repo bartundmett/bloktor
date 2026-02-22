@@ -658,6 +658,11 @@ Detect components with related field clusters that lack grouping structure. Repe
 
 Rules that compare schemas across spaces, snapshots, and generated artifacts. Drift rules require a `compareWith` configuration or explicit `source`/`target` options.
 
+Important behavior notes:
+
+- Drift checks run with one token per command execution. The configured token must be authorized for both the target and reference spaces.
+- `field-renamed` findings are heuristic and can be ambiguous when multiple candidate fields share similar structure.
+
 ### `drift/cross-space-components`
 
 Detect component schema drift between the current space and a reference space. Finds added, removed, and modified components.

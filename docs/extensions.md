@@ -130,6 +130,8 @@ npx bloktor fix               # dry-run
 npx bloktor fix --apply --yes
 ```
 
+When using `--apply`, fix operations are executed in order and are not transactional. If one operation fails, previously applied operations are not rolled back.
+
 ## Test rules
 
 Use `RuleTester` from `bloktor/testing`:

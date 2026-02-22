@@ -79,6 +79,12 @@ Plugin imports are only supported in `bloktor.config.js|ts|mjs|cjs`.
 - `bloktor create-plugin`: scaffold a publishable plugin package
 - `bloktor create-config`: scaffold a shareable config package
 
+## Operational Caveats
+
+- `bloktor fix --apply` executes operations sequentially against the live space and is not transactional. If one operation fails, prior successful operations are not rolled back.
+- Diff rename detection is heuristic (`field-renamed`) and based on schema similarity/position. Ambiguous changes can produce false rename matches.
+- Cross-space drift checks (`compareWith`) use the same management token as the target run. Use a token that has access to all referenced spaces.
+
 ## Drift and Snapshots
 
 ```bash

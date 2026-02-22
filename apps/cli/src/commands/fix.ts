@@ -282,6 +282,11 @@ function formatTerminalFix(result: Awaited<ReturnType<typeof runFix>>): string {
 
   lines.push(`Bloktor fix for space ${result.space.name} (${result.space.id})`);
   lines.push(`Mode: ${result.dryRun ? "dry-run" : "apply"}`);
+  if (!result.dryRun) {
+    lines.push(
+      "Warning: apply mode is non-atomic. Failed operations do not roll back earlier successful operations.",
+    );
+  }
   lines.push(
     `Findings: ${result.totalFindings} total, ${result.fixableFindings} fixable | planned ${result.plannedCount}, applied ${result.appliedCount}, skipped ${result.skippedCount}`,
   );
@@ -338,6 +343,11 @@ function formatInteractiveSummary(input: {
   const lines: string[] = [];
   lines.push(`Space: ${input.spaceName} (${input.spaceId})`);
   lines.push(`Mode: ${input.dryRun ? "dry-run" : "apply"}`);
+  if (!input.dryRun) {
+    lines.push(
+      "Warning: apply mode is non-atomic. Failed operations do not roll back earlier successful operations.",
+    );
+  }
   lines.push(`Findings: ${input.totalFindings} total, ${input.fixableFindings} fixable`);
   lines.push(
     `Results: ${input.applied.length} applied, ${input.planned.length} planned, ${input.skipped.length} skipped`,

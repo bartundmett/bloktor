@@ -28,6 +28,8 @@ Bloktor resolves the API token in this order (first match wins):
 
 For CI, set the token as a repository secret and pass it via environment variable.
 
+For cross-space drift checks (`compareWith`, `drift/*` rules, `diff --source space:<id>`), the same token is used for both spaces. Ensure that token can access all referenced spaces.
+
 ### Find your space ID
 
 Your space ID is the number in the Storyblok URL:
