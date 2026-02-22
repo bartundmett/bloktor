@@ -40,6 +40,7 @@ export type {
   ResolvedRule,
   RunDiffOptions,
   RunDiffResult,
+  RuleCategory,
   RuleCatalogEntry,
   RuleContext,
   RuleLevel,

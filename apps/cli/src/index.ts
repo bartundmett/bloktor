@@ -3,6 +3,7 @@
 import { Command } from "commander";
 
 import { handleCheckCommand } from "./commands/check.js";
+import { handleCreateRuleCommand } from "./commands/create-rule.js";
 import { handleDiffCommand } from "./commands/diff.js";
 import { handleInitCommand } from "./commands/init.js";
 import { handleListRulesCommand } from "./commands/list-rules.js";
@@ -76,8 +77,12 @@ program
 program
   .command("create-rule")
   .description("Generator fuer neue Rules")
-  .action(async () => {
-    await handlePlaceholder("create-rule", "Phase 3");
+  .requiredOption("--name <namespace/rule-name>", "Rule id, e.g. local/require-seo-fields")
+  .option("--category <category>", "schema|hierarchy|naming|config|best-practice|drift", "schema")
+  .option("--out-dir <path>", "Output directory", "bloktor-rules")
+  .option("--force", "Overwrite existing files")
+  .action(async (options) => {
+    await handleCreateRuleCommand(options);
   });
 
 program.parseAsync(process.argv).catch((error: unknown) => {
