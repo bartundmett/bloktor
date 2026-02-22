@@ -30,7 +30,7 @@ const schemaGitSyncRule: BloktorRuleDefinition = {
     ]
   },
   requires: ["components"],
-  async check({ components, api, options, settings, compareWith }) {
+  async check({ space, components, api, options, settings, compareWith }) {
     const includeSafe = options.includeSafe === true;
     const maxFindings = typeof options.maxFindings === "number" ? options.maxFindings : 200;
     const baseline = await resolveComponentBaseline({
@@ -38,6 +38,7 @@ const schemaGitSyncRule: BloktorRuleDefinition = {
       options,
       settings,
       compareWith,
+      currentSpaceId: space.id,
       settingsKey: "schemaSource"
     });
 

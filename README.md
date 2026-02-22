@@ -48,6 +48,9 @@ bloktor diff --space 12345 --source space:67890 --write-cache
 bloktor diff --space 12345
 ```
 
+The drift checks (`drift/schema-git-sync` and `drift/require-migration-for-breaking`)
+automatically use `.bloktor/snapshots/space-<spaceId>.json` when available.
+
 ## CI Action
 
 Use the local reusable action:

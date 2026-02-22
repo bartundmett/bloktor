@@ -253,6 +253,55 @@ describe("drift rules", () => {
     }
   });
 
+  it("detects schema drift against default cached snapshot when no source is configured", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-schema-git-sync-cache-"));
+    const snapshotPath = join(cwd, ".bloktor", "snapshots", "space-1.json");
+    await mkdir(join(cwd, ".bloktor", "snapshots"), { recursive: true });
+
+    await writeFile(
+      snapshotPath,
+      JSON.stringify(
+        {
+          components: [
+            component("page", {
+              is_root: true,
+              schema: {
+                title: { type: "text", pos: 0 }
+              }
+            })
+          ]
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+
+    const previousCwd = process.cwd();
+    process.chdir(cwd);
+
+    try {
+      const findings = await schemaGitSyncRule.check(
+        context({
+          components: [
+            component("page", {
+              is_root: true,
+              schema: {
+                title: { type: "richtext", pos: 0 }
+              }
+            })
+          ]
+        })
+      );
+
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.message).toContain(snapshotPath);
+      expect(findings[0]?.message).toMatch(/changed type/i);
+    } finally {
+      process.chdir(previousCwd);
+    }
+  });
+
   it("detects missing components in generated types", async () => {
     const cwd = await mkdtemp(join(tmpdir(), "bloktor-types-sync-"));
     const typesPath = join(cwd, "types.d.ts");
@@ -358,6 +407,55 @@ describe("drift rules", () => {
       );
 
       expect(findingsWithMigration).toHaveLength(0);
+    } finally {
+      process.chdir(previousCwd);
+    }
+  });
+
+  it("uses default cached snapshot for migration checks when no source is configured", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-migration-cache-"));
+    const snapshotPath = join(cwd, ".bloktor", "snapshots", "space-1.json");
+    await mkdir(join(cwd, ".bloktor", "snapshots"), { recursive: true });
+
+    await writeFile(
+      snapshotPath,
+      JSON.stringify(
+        {
+          components: [
+            component("page", {
+              is_root: true,
+              schema: {
+                title: { type: "text", pos: 0 }
+              }
+            })
+          ]
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+
+    const previousCwd = process.cwd();
+    process.chdir(cwd);
+
+    try {
+      const findings = await requireMigrationForBreakingRule.check(
+        context({
+          components: [
+            component("page", {
+              is_root: true,
+              schema: {
+                title: { type: "richtext", pos: 0 }
+              }
+            })
+          ]
+        })
+      );
+
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.message).toContain(snapshotPath);
+      expect(findings[0]?.message).toMatch(/no migration files/i);
     } finally {
       process.chdir(previousCwd);
     }

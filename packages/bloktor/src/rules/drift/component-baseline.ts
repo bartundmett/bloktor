@@ -24,6 +24,7 @@ export async function resolveComponentBaseline(input: {
   options: Record<string, unknown>;
   settings: RuleContext["settings"];
   compareWith: RuleContext["compareWith"];
+  currentSpaceId?: number;
   settingsKey?: string;
 }): Promise<BaselineResolution> {
   const explicitSource = readSourceValue(
@@ -37,28 +38,55 @@ export async function resolveComponentBaseline(input: {
   }
 
   const driftTarget = resolveDriftTarget(input.compareWith, input.options);
-  if (driftTarget.kind === "skip") {
+  if (driftTarget.kind !== "skip") {
+    if (driftTarget.kind === "error") {
+      return {
+        kind: "error",
+        message: driftTarget.message
+      };
+    }
+
+    try {
+      const components = await input.api.getComponents(driftTarget.target.reference.space);
+      return {
+        kind: "baseline",
+        label: `${driftTarget.target.label} (${driftTarget.target.reference.space})`,
+        components
+      };
+    } catch (error) {
+      return {
+        kind: "error",
+        message: `Unable to load baseline components from "${driftTarget.target.label}" (${driftTarget.target.reference.space}): ${toErrorMessage(error)}`
+      };
+    }
+  }
+
+  if (typeof input.currentSpaceId !== "number" || input.currentSpaceId <= 0) {
     return { kind: "skip" };
   }
 
-  if (driftTarget.kind === "error") {
-    return {
-      kind: "error",
-      message: driftTarget.message
-    };
-  }
+  const defaultSnapshotPath = resolve(
+    process.cwd(),
+    ".bloktor",
+    "snapshots",
+    `space-${input.currentSpaceId}.json`
+  );
 
   try {
-    const components = await input.api.getComponents(driftTarget.target.reference.space);
+    const components = await loadSnapshotComponents(defaultSnapshotPath);
     return {
       kind: "baseline",
-      label: `${driftTarget.target.label} (${driftTarget.target.reference.space})`,
+      label: defaultSnapshotPath,
       components
     };
   } catch (error) {
+    if (isErrnoCode(error, "ENOENT")) {
+      return { kind: "skip" };
+    }
+
     return {
       kind: "error",
-      message: `Unable to load baseline components from "${driftTarget.target.label}" (${driftTarget.target.reference.space}): ${toErrorMessage(error)}`
+      message: `Unable to load baseline components from ${defaultSnapshotPath}: ${toErrorMessage(error)}`
     };
   }
 }
@@ -171,4 +199,12 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 function toErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function isErrnoCode(error: unknown, code: string): boolean {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+
+  return (error as { code?: unknown }).code === code;
 }

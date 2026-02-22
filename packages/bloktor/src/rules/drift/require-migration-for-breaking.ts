@@ -33,7 +33,7 @@ const requireMigrationForBreakingRule: BloktorRuleDefinition = {
     ]
   },
   requires: ["components"],
-  async check({ components, api, options, settings, compareWith }) {
+  async check({ space, components, api, options, settings, compareWith }) {
     const includeProbablyBreaking =
       options.includeProbablyBreaking === undefined
         ? true
@@ -43,6 +43,7 @@ const requireMigrationForBreakingRule: BloktorRuleDefinition = {
       options,
       settings,
       compareWith,
+      currentSpaceId: space.id,
       settingsKey: "schemaSource"
     });
 
