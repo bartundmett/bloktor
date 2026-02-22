@@ -56,10 +56,18 @@ program
   .command("diff")
   .description("Vergleicht Setup zwischen lokal/remote oder zwei Spaces.")
   .option("--space <id>", "Target space id")
-  .option("--source <pathOrSpace>", "Source schema path or space id")
+  .option(
+    "--source <pathOrSpace>",
+    "Source schema path or source space id. If omitted, uses cached snapshot."
+  )
   .option("--config <path>", "Config path")
   .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
   .option("--token <token>", "Storyblok management token")
+  .option(
+    "--cache-file <path>",
+    "Local snapshot cache path (default: .bloktor/snapshots/space-<target>.json)"
+  )
+  .option("--write-cache", "Write current target schema snapshot to cache")
   .option("--format <format>", "terminal|json", "terminal")
   .action(async (options) => {
     process.exitCode = await handleDiffCommand(options);

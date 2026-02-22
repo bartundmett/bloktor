@@ -429,7 +429,9 @@ export interface RunDiffOptions {
   spaceId?: number;
   region?: string;
   token?: string;
-  source: string;
+  source?: string;
+  cachePath?: string;
+  writeCache?: boolean;
   apiClient?: BloktorApiClient;
 }
 
@@ -444,6 +446,11 @@ export interface RunDiffResult extends SchemaDiffResult {
     spaceId: number;
     name: string;
     region: string;
+  };
+  cache?: {
+    path: string;
+    usedAsSource: boolean;
+    written: boolean;
   };
 }
 

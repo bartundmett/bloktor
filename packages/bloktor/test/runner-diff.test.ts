@@ -1,6 +1,6 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -41,6 +41,87 @@ describe("runDiff", () => {
     expect(result.target.spaceId).toBe(123);
     expect(result.counts.breaking).toBe(1);
     expect(result.changes.some((change) => change.kind === "field-type-changed")).toBe(true);
+  });
+
+  it("uses cached snapshot as source when no --source is provided", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-diff-cache-source-"));
+    const cachePath = resolve(cwd, ".bloktor", "snapshots", "space-123.json");
+    await mkdir(resolve(cwd, ".bloktor", "snapshots"), { recursive: true });
+
+    const sourceComponents: Component[] = [
+      component("page", {
+        is_root: true,
+        schema: {
+          title: { type: "text", pos: 0 }
+        }
+      })
+    ];
+
+    await writeFile(cachePath, JSON.stringify({ components: sourceComponents }, null, 2), "utf8");
+
+    const result = await runDiff({
+      cwd,
+      spaceId: 123,
+      apiClient: apiClient([
+        component("page", {
+          is_root: true,
+          schema: {
+            title: { type: "richtext", pos: 0 }
+          }
+        })
+      ])
+    });
+
+    expect(result.source.kind).toBe("file");
+    expect(result.source.label).toBe(cachePath);
+    expect(result.cache?.usedAsSource).toBe(true);
+    expect(result.counts.breaking).toBe(1);
+  });
+
+  it("writes current target schema to cache when requested", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-diff-cache-write-"));
+
+    const targetComponents: Component[] = [
+      component("page", {
+        is_root: true,
+        schema: {
+          body: { type: "richtext", pos: 0 }
+        }
+      })
+    ];
+
+    const result = await runDiff({
+      cwd,
+      source: "space:777",
+      spaceId: 123,
+      writeCache: true,
+      apiClient: apiClient(targetComponents)
+    });
+
+    const cachePath = resolve(cwd, ".bloktor", "snapshots", "space-123.json");
+    const cached = JSON.parse(await readFile(cachePath, "utf8")) as {
+      generatedAt: string;
+      space: { id: number };
+      components: Component[];
+    };
+
+    expect(result.cache?.written).toBe(true);
+    expect(result.cache?.path).toBe(cachePath);
+    expect(typeof cached.generatedAt).toBe("string");
+    expect(cached.space.id).toBe(123);
+    expect(cached.components).toEqual(targetComponents);
+  });
+
+  it("throws a clear error when cache source is missing", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-diff-cache-missing-"));
+
+    await expect(
+      runDiff({
+        cwd,
+        spaceId: 123,
+        apiClient: apiClient([])
+      })
+    ).rejects.toThrow(/No cached snapshot found/i);
   });
 });
 

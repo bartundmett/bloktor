@@ -7,20 +7,20 @@ export interface DiffCommandOptions {
   config?: string;
   region?: string;
   token?: string;
+  cacheFile?: string;
+  writeCache?: boolean;
   format?: "terminal" | "json";
 }
 
 export async function handleDiffCommand(options: DiffCommandOptions): Promise<number> {
-  if (!options.source) {
-    throw new Error("--source is required for diff.");
-  }
-
   const result = await runDiff({
     spaceId: parseOptionalNumber(options.space),
     source: options.source,
     configPath: options.config,
     region: options.region,
-    token: options.token
+    token: options.token,
+    cachePath: options.cacheFile,
+    writeCache: options.writeCache
   });
 
   if (options.format === "json") {
@@ -37,6 +37,12 @@ function formatTerminalDiff(result: Awaited<ReturnType<typeof runDiff>>): string
 
   lines.push(`Bloktor diff: ${result.source.label} -> space:${result.target.spaceId}`);
   lines.push(`Target space: ${result.target.name} (${result.target.region})`);
+  if (result.cache?.usedAsSource) {
+    lines.push(`Source cache: ${result.cache.path}`);
+  }
+  if (result.cache?.written) {
+    lines.push(`Updated cache: ${result.cache.path}`);
+  }
   lines.push("");
   lines.push(
     `Summary: ${result.counts.breaking} breaking, ${result.counts["probably-breaking"]} probably-breaking, ${result.counts.warning} warning, ${result.counts.safe} safe`

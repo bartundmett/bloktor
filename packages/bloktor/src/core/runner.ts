@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 
 import { StoryblokManagementApiClient } from "../api/client.js";
 import { compareComponentSchemas } from "../diff/comparator.js";
@@ -255,10 +255,11 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
     );
   }
 
+  const cwd = resolve(options.cwd ?? process.cwd());
+  const cachePath = resolveDiffCachePath(cwd, targetSpaceId, options.cachePath);
   const sourceInput = options.source?.trim();
-  if (!sourceInput) {
-    throw new Error("Missing --source for diff. Use a source space id or a local snapshot path.");
-  }
+  const useCacheSource = !sourceInput || sourceInput === "cache";
+  const normalizedSource = useCacheSource ? cachePath : sourceInput;
 
   const region = options.region ?? config.region;
   const token =
@@ -274,7 +275,7 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
   const targetSpace = await apiClient.getSpace(targetSpaceId);
   const targetComponents = await apiClient.getComponents(targetSpaceId);
 
-  const sourceSpaceId = parseSourceSpaceId(sourceInput);
+  const sourceSpaceId = parseSourceSpaceId(normalizedSource);
 
   const sourceSnapshot = sourceSpaceId
     ? {
@@ -283,26 +284,46 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
         spaceId: sourceSpaceId,
         components: await apiClient.getComponents(sourceSpaceId)
       }
-    : {
-        kind: "file" as const,
-        label: resolve(options.cwd ?? process.cwd(), sourceInput),
-        components: await loadSnapshotComponents(resolve(options.cwd ?? process.cwd(), sourceInput))
-      };
+    : await loadSourceSnapshotFromFile(normalizedSource, cwd, useCacheSource);
 
   const diff = compareComponentSchemas(sourceSnapshot.components, targetComponents);
+  const wroteCache = options.writeCache === true;
+
+  if (wroteCache) {
+    await writeDiffCacheSnapshot(cachePath, {
+      generatedAt: new Date().toISOString(),
+      space: {
+        id: targetSpace.id,
+        name: targetSpace.name,
+        region: targetSpace.region
+      },
+      components: targetComponents
+    });
+  }
 
   return {
     ...diff,
     configPath,
-    source: {
-      kind: sourceSnapshot.kind,
-      label: sourceSnapshot.label,
-      spaceId: sourceSnapshot.spaceId
-    },
+    source:
+      sourceSnapshot.kind === "space"
+        ? {
+            kind: "space",
+            label: sourceSnapshot.label,
+            spaceId: sourceSnapshot.spaceId
+          }
+        : {
+            kind: "file",
+            label: sourceSnapshot.label
+          },
     target: {
       spaceId: targetSpace.id,
       name: targetSpace.name,
       region: targetSpace.region
+    },
+    cache: {
+      path: cachePath,
+      usedAsSource: useCacheSource,
+      written: wroteCache
     }
   };
 }
@@ -400,12 +421,58 @@ async function loadSnapshotComponents(filePath: string): Promise<Component[]> {
   );
 }
 
+async function loadSourceSnapshotFromFile(
+  sourceInput: string,
+  cwd: string,
+  isCacheSource: boolean
+): Promise<{
+  kind: "file";
+  label: string;
+  components: Component[];
+}> {
+  const resolvedPath = resolve(cwd, sourceInput);
+
+  try {
+    return {
+      kind: "file",
+      label: resolvedPath,
+      components: await loadSnapshotComponents(resolvedPath)
+    };
+  } catch (error) {
+    if (
+      isCacheSource &&
+      isPlainObject(error) &&
+      typeof error.code === "string" &&
+      error.code === "ENOENT"
+    ) {
+      throw new Error(
+        `No cached snapshot found at ${resolvedPath}. Run "bloktor diff --source space:<space-id> --write-cache" first or pass --source.`
+      );
+    }
+
+    throw error;
+  }
+}
+
+function resolveDiffCachePath(cwd: string, targetSpaceId: number, cachePath: string | undefined): string {
+  if (cachePath && cachePath.trim().length > 0) {
+    return resolve(cwd, cachePath);
+  }
+
+  return resolve(cwd, ".bloktor", "snapshots", `space-${targetSpaceId}.json`);
+}
+
+async function writeDiffCacheSnapshot(filePath: string, snapshot: Record<string, unknown>): Promise<void> {
+  await mkdir(dirname(filePath), { recursive: true });
+  await writeFile(filePath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
+}
+
 function parseSourceSpaceId(value: string): number | undefined {
-  if (/^\\d+$/.test(value)) {
+  if (/^\d+$/.test(value)) {
     return Number(value);
   }
 
-  const prefixedMatch = /^space:(\\d+)$/.exec(value);
+  const prefixedMatch = /^space:(\d+)$/.exec(value);
   if (prefixedMatch) {
     return Number(prefixedMatch[1]);
   }

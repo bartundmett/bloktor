@@ -36,6 +36,18 @@ console.log(result.score); // { score: 72, label: "Needs work" }
 console.log(result.summary); // { errors, warnings, info, total, activeRules }
 ```
 
+## Diff Snapshot Cache
+
+`bloktor diff` can use and maintain local snapshots in `.bloktor/snapshots/`:
+
+```bash
+# Create/update target-space cache
+bloktor diff --space 12345 --source space:67890 --write-cache
+
+# Compare current target space against cached baseline
+bloktor diff --space 12345
+```
+
 ## CI Action
 
 Use the local reusable action:
