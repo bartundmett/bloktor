@@ -1,0 +1,17 @@
+{
+  "name": "bloktor-config-strict",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": "./index.js"
+  },
+  "keywords": [
+    "bloktor",
+    "bloktorconfig"
+  ],
+  "peerDependencies": {
+    "bloktor": ">=0.1.0"
+  }
+}

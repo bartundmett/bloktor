@@ -3,6 +3,8 @@
 Foundation for the Bloktor product family:
 
 - `packages/bloktor`: core engine, plugin API, built-in rules, reporters, testing utilities.
+- `packages/config-recommended`: official shareable recommended config package.
+- `packages/config-strict`: official shareable strict config package.
 - `apps/cli`: CLI (`bloktor`) built on top of the core package.
 - `apps/macos`: reserved for a future native macOS app.
 - `.github/actions/check-action`: reusable CI action for `bloktor check`.
@@ -33,3 +35,19 @@ Use the local reusable action:
 ```
 
 See `.github/actions/check-action/README.md` for full inputs and outputs.
+
+## Shareable Configs
+
+Use official config packages in `bloktor.config.js`:
+
+```js
+import { defineConfig } from "bloktor";
+import recommended from "bloktor-config-recommended";
+import strict from "bloktor-config-strict";
+
+export default defineConfig({
+  space: 12345,
+  region: "eu",
+  extends: [recommended]
+});
+```
