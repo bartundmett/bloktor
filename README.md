@@ -46,6 +46,9 @@ bloktor diff --space 12345 --source space:67890 --write-cache
 
 # Compare current target space against cached baseline
 bloktor diff --space 12345
+
+# Write a snapshot directly (without running a diff)
+bloktor snapshot --space 12345
 ```
 
 The drift checks (`drift/schema-git-sync` and `drift/require-migration-for-breaking`)

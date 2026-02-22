@@ -8,6 +8,7 @@ import { handleDiffCommand } from "./commands/diff.js";
 import { handleFixCommand } from "./commands/fix.js";
 import { handleInitCommand } from "./commands/init.js";
 import { handleListRulesCommand } from "./commands/list-rules.js";
+import { handleSnapshotCommand } from "./commands/snapshot.js";
 
 const program = new Command();
 
@@ -71,6 +72,19 @@ program
   .option("--format <format>", "terminal|json", "terminal")
   .action(async (options) => {
     process.exitCode = await handleDiffCommand(options);
+  });
+
+program
+  .command("snapshot")
+  .description("Schreibt einen lokalen Schema-Snapshot in .bloktor/snapshots.")
+  .option("--space <id>", "Storyblok space id")
+  .option("--config <path>", "Config path")
+  .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
+  .option("--token <token>", "Storyblok management token")
+  .option("--out <path>", "Output snapshot path (default: .bloktor/snapshots/space-<id>.json)")
+  .option("--format <format>", "terminal|json", "terminal")
+  .action(async (options) => {
+    process.exitCode = await handleSnapshotCommand(options);
   });
 
 program

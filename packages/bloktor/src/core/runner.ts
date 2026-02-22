@@ -17,6 +17,8 @@ import type {
   RunFixResult,
   RunDiffOptions,
   RunDiffResult,
+  RunSnapshotOptions,
+  RunSnapshotResult,
   RuleSetting,
   RunCheckOptions
 } from "./types.js";
@@ -290,15 +292,7 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
   const wroteCache = options.writeCache === true;
 
   if (wroteCache) {
-    await writeDiffCacheSnapshot(cachePath, {
-      generatedAt: new Date().toISOString(),
-      space: {
-        id: targetSpace.id,
-        name: targetSpace.name,
-        region: targetSpace.region
-      },
-      components: targetComponents
-    });
+    await writeDiffCacheSnapshot(cachePath, buildSnapshotPayload(targetSpace, targetComponents));
   }
 
   return {
@@ -325,6 +319,55 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
       usedAsSource: useCacheSource,
       written: wroteCache
     }
+  };
+}
+
+export async function runSnapshot(options: RunSnapshotOptions = {}): Promise<RunSnapshotResult> {
+  const { path: configPath, config } = await loadConfig({
+    cwd: options.cwd,
+    configPath: options.configPath,
+    spaceId: options.spaceId,
+    region: options.region,
+    token: options.token,
+    allowMissingConfig: true
+  });
+  const spaceId = options.spaceId ?? config.space;
+
+  if (!spaceId) {
+    throw new Error(
+      "No space ID configured. Set `space` in bloktor.config.* or pass --space <id>."
+    );
+  }
+
+  const region = options.region ?? config.region;
+  const token =
+    options.token ?? config.token ?? process.env.STORYBLOK_OAUTH_TOKEN ?? process.env.STORYBLOK_TOKEN;
+  const cwd = resolve(options.cwd ?? process.cwd());
+  const snapshotPath = options.outPath
+    ? resolve(cwd, options.outPath)
+    : resolveDiffCachePath(cwd, spaceId, undefined);
+
+  const apiClient =
+    options.apiClient ??
+    new StoryblokManagementApiClient({
+      token: requiredToken(token),
+      region
+    });
+
+  const [space, components] = await Promise.all([
+    apiClient.getSpace(spaceId),
+    apiClient.getComponents(spaceId)
+  ]);
+
+  const snapshot = buildSnapshotPayload(space, components);
+  await writeDiffCacheSnapshot(snapshotPath, snapshot);
+
+  return {
+    configPath,
+    snapshotPath,
+    generatedAt: snapshot.generatedAt,
+    space: snapshot.space,
+    componentCount: snapshot.components.length
   };
 }
 
@@ -465,6 +508,33 @@ function resolveDiffCachePath(cwd: string, targetSpaceId: number, cachePath: str
 async function writeDiffCacheSnapshot(filePath: string, snapshot: Record<string, unknown>): Promise<void> {
   await mkdir(dirname(filePath), { recursive: true });
   await writeFile(filePath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
+}
+
+function buildSnapshotPayload(
+  space: {
+    id: number;
+    name: string;
+    region: string;
+  },
+  components: Component[]
+): {
+  generatedAt: string;
+  space: {
+    id: number;
+    name: string;
+    region: string;
+  };
+  components: Component[];
+} {
+  return {
+    generatedAt: new Date().toISOString(),
+    space: {
+      id: space.id,
+      name: space.name,
+      region: space.region
+    },
+    components
+  };
 }
 
 function parseSourceSpaceId(value: string): number | undefined {

@@ -454,6 +454,28 @@ export interface RunDiffResult extends SchemaDiffResult {
   };
 }
 
+export interface RunSnapshotOptions {
+  cwd?: string;
+  configPath?: string;
+  spaceId?: number;
+  region?: string;
+  token?: string;
+  outPath?: string;
+  apiClient?: BloktorApiClient;
+}
+
+export interface RunSnapshotResult {
+  configPath: string | null;
+  snapshotPath: string;
+  generatedAt: string;
+  space: {
+    id: number;
+    name: string;
+    region: string;
+  };
+  componentCount: number;
+}
+
 export interface BloktorApiClient {
   getSpace(spaceId: number): Promise<SpaceData>;
   getComponents(spaceId: number): Promise<Component[]>;
