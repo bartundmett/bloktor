@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { calculateHealthScore, diagnose } from "../src/api/diagnose.js";
+import { DIAGNOSE_REPORT_OUTPUT_SCHEMA, OUTPUT_SCHEMA_VERSION } from "../src/core/contracts.js";
 import type { BloktorApiClient, Component } from "../src/core/types.js";
 
 describe("diagnose API", () => {
@@ -46,6 +47,8 @@ describe("diagnose API", () => {
       apiClient: createApiClient(components)
     });
 
+    expect(result.outputSchema).toBe(DIAGNOSE_REPORT_OUTPUT_SCHEMA);
+    expect(result.outputSchemaVersion).toBe(OUTPUT_SCHEMA_VERSION);
     expect(result.summary).toEqual({
       errors: 0,
       warnings: 1,
@@ -58,6 +61,8 @@ describe("diagnose API", () => {
     expect(result.components).toEqual(components);
     expect(result.componentGroups).toEqual([]);
     expect(result.space.id).toBe(1);
+    expect(result.baselineCache.path).toMatch(/\.bloktor\/snapshots\/space-1\.json$/);
+    expect(result.baselineCache.exists).toBe(false);
     expect(result.score.label).toBe("Excellent");
   });
 });

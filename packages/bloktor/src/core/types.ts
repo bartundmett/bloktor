@@ -345,6 +345,8 @@ export interface DiagnoseSummary {
 }
 
 export interface DiagnoseResult {
+  outputSchema: string;
+  outputSchemaVersion: string;
   score: HealthScore;
   summary: DiagnoseSummary;
   findings: Finding[];
@@ -358,6 +360,10 @@ export interface DiagnoseResult {
   workflows?: Workflow[];
   presets?: Preset[];
   stories?: StorySummary[];
+  baselineCache: {
+    path: string;
+    exists: boolean;
+  };
   configPath: string | null;
 }
 

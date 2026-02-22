@@ -38,12 +38,18 @@ Compatibility guarantee:
 | outputSchema | Produced by |
 | --- | --- |
 | `bloktor/check-report` | `bloktor check --format json` |
+| `bloktor/diagnose-report` | `bloktor diagnose --format json` |
 | `bloktor/diff-report` | `bloktor diff --format json` |
 | `bloktor/snapshot-write` | `bloktor snapshot --format json` |
 | `bloktor/snapshot-list` | `bloktor snapshot list --format json` |
 | `bloktor/snapshot-inspect` | `bloktor snapshot inspect --format json` |
 
 ## Changelog
+
+### 1.2.0 (2026-02-22)
+
+- Added new schema `bloktor/diagnose-report`.
+- Added `outputSchema` and `outputSchemaVersion` to `diagnose()` output.
 
 ### 1.1.0 (2026-02-22)
 

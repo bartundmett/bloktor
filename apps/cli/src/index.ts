@@ -4,6 +4,7 @@ import { Command } from "commander";
 
 import { handleCheckCommand } from "./commands/check.js";
 import { handleCreateRuleCommand } from "./commands/create-rule.js";
+import { handleDiagnoseCommand } from "./commands/diagnose.js";
 import { handleDiffCommand } from "./commands/diff.js";
 import { handleFixCommand } from "./commands/fix.js";
 import { handleInitCommand } from "./commands/init.js";
@@ -38,6 +39,25 @@ program
   .option("--strict", "Exit with code 2 when warnings are present")
   .action(async (options) => {
     process.exitCode = await handleCheckCommand(options);
+  });
+
+program
+  .command("diagnose")
+  .description("Konsolidierter Diagnose-Report fuer Automatisierung und CI.")
+  .option("--space <id>", "Storyblok space id")
+  .option("--config <path>", "Config path")
+  .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
+  .option("--token <token>", "Storyblok management token")
+  .option(
+    "--rule <rule=level>",
+    "Inline override, e.g. --rule schema/require-field-description=off",
+    collect,
+    []
+  )
+  .option("--limit <number>", "Number of findings to show in terminal format", "12")
+  .option("--format <format>", "terminal|json", "terminal")
+  .action(async (options) => {
+    process.exitCode = await handleDiagnoseCommand(options);
   });
 
 program

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CHECK_REPORT_OUTPUT_SCHEMA,
+  DIAGNOSE_REPORT_OUTPUT_SCHEMA,
   DIFF_REPORT_OUTPUT_SCHEMA,
   OUTPUT_SCHEMA_VERSION,
   SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
@@ -17,6 +18,7 @@ describe("output contracts", () => {
   it("uses stable bloktor-prefixed unique schema ids", () => {
     const schemas = [
       CHECK_REPORT_OUTPUT_SCHEMA,
+      DIAGNOSE_REPORT_OUTPUT_SCHEMA,
       DIFF_REPORT_OUTPUT_SCHEMA,
       SNAPSHOT_WRITE_OUTPUT_SCHEMA,
       SNAPSHOT_LIST_OUTPUT_SCHEMA,

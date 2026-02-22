@@ -1,3 +1,7 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { DIAGNOSE_REPORT_OUTPUT_SCHEMA, OUTPUT_SCHEMA_VERSION } from "../core/contracts.js";
 import { runCheck } from "../core/runner.js";
 import type { DiagnoseResult, FindingSeverity, HealthScore, RunCheckOptions } from "../core/types.js";
 
@@ -14,8 +18,12 @@ export async function diagnose(options: RunCheckOptions = {}): Promise<DiagnoseR
   });
   const data = result.data;
   const total = result.counts.error + result.counts.warn + result.counts.info;
+  const cwd = resolve(options.cwd ?? process.cwd());
+  const baselineCachePath = resolve(cwd, ".bloktor", "snapshots", `space-${result.space.id}.json`);
 
   return {
+    outputSchema: DIAGNOSE_REPORT_OUTPUT_SCHEMA,
+    outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
     score: calculateHealthScore(result.counts),
     summary: {
       errors: result.counts.error,
@@ -35,6 +43,10 @@ export async function diagnose(options: RunCheckOptions = {}): Promise<DiagnoseR
     workflows: data?.workflows,
     presets: data?.presets,
     stories: data?.stories,
+    baselineCache: {
+      path: baselineCachePath,
+      exists: existsSync(baselineCachePath)
+    },
     configPath: result.configPath
   };
 }
