@@ -4,6 +4,7 @@ import type {
   ComponentGroup,
   Datasource,
   DatasourceEntry,
+  FixOperation,
   Preset,
   SpaceEnvironment,
   SpaceRole,
@@ -147,29 +148,260 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
     });
   }
 
+  async applyFixOperations(spaceId: number, operations: FixOperation[]): Promise<void> {
+    if (operations.length === 0) {
+      return;
+    }
+
+    const components = await this.getComponents(spaceId);
+    const componentByName = new Map(components.map((component) => [component.name, component]));
+
+    const componentGroups = await this.getComponentGroups(spaceId);
+    const componentGroupByName = new Map(componentGroups.map((group) => [group.name, group]));
+
+    const datasources = await this.getDatasources(spaceId);
+    const datasourceByKey = new Map<string, Datasource>();
+    for (const datasource of datasources) {
+      datasourceByKey.set(datasource.name, datasource);
+      datasourceByKey.set(datasource.slug, datasource);
+      datasourceByKey.set(datasource.name.toLowerCase(), datasource);
+      datasourceByKey.set(datasource.slug.toLowerCase(), datasource);
+    }
+
+    for (const operation of operations) {
+      switch (operation.type) {
+        case "add-field": {
+          const component = expectComponent(operation.component, componentByName);
+          if (component.schema[operation.field]) {
+            throw new Error(
+              `Cannot add field "${operation.component}.${operation.field}": field already exists.`
+            );
+          }
+
+          const nextPos = maxFieldPos(component.schema) + 1;
+          const fieldConfig = {
+            ...operation.fieldConfig,
+            type: operation.fieldConfig.type ?? "text",
+            pos: operation.fieldConfig.pos ?? nextPos
+          };
+
+          const nextSchema = {
+            ...component.schema,
+            [operation.field]: fieldConfig
+          };
+
+          await this.updateComponent(spaceId, component.id, {
+            name: component.name,
+            schema: nextSchema
+          });
+
+          component.schema = nextSchema;
+          break;
+        }
+
+        case "remove-field": {
+          const component = expectComponent(operation.component, componentByName);
+          if (!component.schema[operation.field]) {
+            throw new Error(
+              `Cannot remove field "${operation.component}.${operation.field}": field does not exist.`
+            );
+          }
+
+          const nextSchema = { ...component.schema };
+          delete nextSchema[operation.field];
+
+          await this.updateComponent(spaceId, component.id, {
+            name: component.name,
+            schema: nextSchema
+          });
+
+          component.schema = nextSchema;
+          break;
+        }
+
+        case "update-field": {
+          const component = expectComponent(operation.component, componentByName);
+          const currentField = component.schema[operation.field];
+          if (!currentField) {
+            throw new Error(
+              `Cannot update field "${operation.component}.${operation.field}": field does not exist.`
+            );
+          }
+
+          const nextSchema = {
+            ...component.schema,
+            [operation.field]: {
+              ...currentField,
+              ...operation.changes
+            }
+          };
+
+          await this.updateComponent(spaceId, component.id, {
+            name: component.name,
+            schema: nextSchema
+          });
+
+          component.schema = nextSchema;
+          break;
+        }
+
+        case "update-component": {
+          const component = expectComponent(operation.component, componentByName);
+
+          const payload: Record<string, unknown> = {
+            name: component.name
+          };
+
+          if (operation.changes.display_name !== undefined) {
+            payload.display_name = operation.changes.display_name;
+            component.display_name = operation.changes.display_name;
+          }
+
+          if (operation.changes.is_root !== undefined) {
+            payload.is_root = operation.changes.is_root;
+            component.is_root = operation.changes.is_root;
+          }
+
+          if (operation.changes.is_nestable !== undefined) {
+            payload.is_nestable = operation.changes.is_nestable;
+            component.is_nestable = operation.changes.is_nestable;
+          }
+
+          if (operation.changes.schema !== undefined) {
+            payload.schema = operation.changes.schema;
+            component.schema = operation.changes.schema;
+          }
+
+          await this.updateComponent(spaceId, component.id, payload);
+          break;
+        }
+
+        case "delete-component": {
+          const component = expectComponent(operation.component, componentByName);
+          await this.delete(`/spaces/${spaceId}/components/${component.id}`);
+          componentByName.delete(operation.component);
+          break;
+        }
+
+        case "create-group": {
+          const createdGroup = await this.createComponentGroup(spaceId, operation.name);
+          componentGroupByName.set(createdGroup.name, createdGroup);
+          break;
+        }
+
+        case "assign-group": {
+          const component = expectComponent(operation.component, componentByName);
+          const group = componentGroupByName.get(operation.group);
+          if (!group) {
+            throw new Error(`Cannot assign group "${operation.group}": component group not found.`);
+          }
+
+          const componentGroupId = group.id;
+          if (componentGroupId === undefined) {
+            throw new Error(
+              `Cannot assign group "${operation.group}": component group id missing from API response.`
+            );
+          }
+
+          await this.updateComponent(spaceId, component.id, {
+            name: component.name,
+            component_group_id: componentGroupId
+          });
+
+          component.component_group_name = group.name;
+          component.component_group_uuid = group.uuid;
+          break;
+        }
+
+        case "update-datasource": {
+          const datasource =
+            datasourceByKey.get(operation.datasource) ??
+            datasourceByKey.get(operation.datasource.toLowerCase());
+          if (!datasource) {
+            throw new Error(`Cannot update datasource "${operation.datasource}": datasource not found.`);
+          }
+
+          await this.put(`/spaces/${spaceId}/datasources/${datasource.id}`, {
+            datasource: {
+              ...operation.changes
+            }
+          });
+          break;
+        }
+
+        default:
+          throw new Error(`Unsupported fix operation type: ${(operation as { type: string }).type}`);
+      }
+    }
+
+    this.invalidateSpaceCaches(spaceId);
+  }
+
   private async get<T>(path: string, query?: Record<string, string | number>): Promise<T> {
+    return this.request<T>("GET", path, { query });
+  }
+
+  private async put<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>("PUT", path, { body });
+  }
+
+  private async post<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>("POST", path, { body });
+  }
+
+  private async delete<T>(path: string): Promise<T> {
+    return this.request<T>("DELETE", path);
+  }
+
+  private async request<T>(
+    method: "GET" | "PUT" | "POST" | "DELETE",
+    path: string,
+    options?: {
+      query?: Record<string, string | number>;
+      body?: unknown;
+    }
+  ): Promise<T> {
     const url = new URL(`${this.baseUrl}${path}`);
 
-    for (const [key, value] of Object.entries(query ?? {})) {
+    for (const [key, value] of Object.entries(options?.query ?? {})) {
       url.searchParams.set(key, String(value));
     }
 
     return this.enqueue(async () => {
+      const headers: Record<string, string> = {
+        Authorization: this.token,
+        Accept: "application/json"
+      };
+
+      let body: string | undefined;
+      if (options?.body !== undefined) {
+        headers["Content-Type"] = "application/json";
+        body = JSON.stringify(options.body);
+      }
+
       const response = await this.fetchImpl(url, {
-        headers: {
-          Authorization: this.token,
-          Accept: "application/json"
-        }
+        method,
+        headers,
+        body
       });
 
       if (!response.ok) {
-        const body = await response.text();
+        const responseBody = await response.text();
         throw new Error(
-          `Storyblok API request failed (${response.status} ${response.statusText}) for ${url.pathname}: ${body}`
+          `Storyblok API request failed (${response.status} ${response.statusText}) for ${url.pathname}: ${responseBody}`
         );
       }
 
-      return (await response.json()) as T;
+      if (response.status === 204) {
+        return undefined as T;
+      }
+
+      const text = await response.text();
+      if (!text.trim()) {
+        return undefined as T;
+      }
+
+      return JSON.parse(text) as T;
     });
   }
 
@@ -229,6 +461,48 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
 
     return (await this.cache.get(key)) as T;
   }
+
+  private async updateComponent(
+    spaceId: number,
+    componentId: number,
+    component: Record<string, unknown>
+  ): Promise<void> {
+    await this.put(`/spaces/${spaceId}/components/${componentId}`, {
+      component
+    });
+  }
+
+  private async createComponentGroup(spaceId: number, name: string): Promise<ComponentGroup> {
+    const response = await this.post<{ component_group?: unknown }>(
+      `/spaces/${spaceId}/component_groups/`,
+      {
+        component_group: {
+          name
+        }
+      }
+    );
+
+    return normalizeComponentGroup(response.component_group ?? { name });
+  }
+
+  private invalidateSpaceCaches(spaceId: number): void {
+    const prefixes = [
+      `space:${spaceId}`,
+      `components:${spaceId}`,
+      `componentGroups:${spaceId}`,
+      `datasources:${spaceId}`,
+      `spaceRoles:${spaceId}`,
+      `workflows:${spaceId}`,
+      `presets:${spaceId}`,
+      `stories:${spaceId}`
+    ];
+
+    for (const key of [...this.cache.keys()]) {
+      if (prefixes.some((prefix) => key.startsWith(prefix))) {
+        this.cache.delete(key);
+      }
+    }
+  }
 }
 
 function normalizeSpace(value: unknown, region: string): SpaceData {
@@ -278,8 +552,11 @@ function normalizeComponentGroup(value: unknown): ComponentGroup {
   const raw = asObject(value);
 
   return {
+    id: toOptionalNumber(raw.id),
     uuid: toString(raw.uuid) ?? toString(raw.id) ?? "",
-    name: toString(raw.name) ?? ""
+    name: toString(raw.name) ?? "",
+    parent_id: toOptionalNumber(raw.parent_id) ?? null,
+    parent_uuid: toNullableString(raw.parent_uuid)
   };
 }
 
@@ -413,10 +690,45 @@ function toNumber(value: unknown, fallback?: number): number {
   return fallback ?? 0;
 }
 
+function toOptionalNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return undefined;
+}
+
 function toBoolean(value: unknown): boolean {
   return value === true || value === "true" || value === 1;
 }
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function expectComponent(
+  componentName: string,
+  componentByName: Map<string, Component>
+): Component {
+  const component = componentByName.get(componentName);
+  if (!component) {
+    throw new Error(`Component "${componentName}" not found.`);
+  }
+
+  return component;
+}
+
+function maxFieldPos(schema: Component["schema"]): number {
+  const positions = Object.values(schema)
+    .map((field) => (typeof field.pos === "number" ? field.pos : 0))
+    .filter((value) => Number.isFinite(value));
+
+  return positions.length === 0 ? 0 : Math.max(...positions);
 }

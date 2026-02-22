@@ -186,8 +186,11 @@ export interface FieldDefinition {
 }
 
 export interface ComponentGroup {
+  id?: number;
   uuid: string;
   name: string;
+  parent_id?: number | null;
+  parent_uuid?: string | null;
 }
 
 export interface Datasource {
