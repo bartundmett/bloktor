@@ -310,6 +310,59 @@ export interface ListRulesOptions {
   configPath?: string;
 }
 
+export type DiffClassification = "breaking" | "probably-breaking" | "warning" | "safe";
+
+export interface SchemaDiffChange {
+  kind:
+    | "component-added"
+    | "component-removed"
+    | "field-added"
+    | "field-removed"
+    | "field-type-changed"
+    | "field-renamed"
+    | "field-required-added"
+    | "field-whitelist-restricted"
+    | "field-description-updated"
+    | "field-display-name-updated"
+    | "field-position-updated"
+    | "component-display-name-updated";
+  classification: DiffClassification;
+  message: string;
+  component?: string;
+  field?: string;
+  from?: unknown;
+  to?: unknown;
+}
+
+export interface SchemaDiffResult {
+  changes: SchemaDiffChange[];
+  counts: Record<DiffClassification, number>;
+}
+
+export interface RunDiffOptions {
+  cwd?: string;
+  configPath?: string;
+  spaceId?: number;
+  region?: string;
+  token?: string;
+  source: string;
+  apiClient?: BloktorApiClient;
+}
+
+export interface RunDiffResult extends SchemaDiffResult {
+  configPath: string | null;
+  source: {
+    kind: "space" | "file";
+    label: string;
+    spaceId?: number;
+  };
+  target: {
+    spaceId: number;
+    name: string;
+    region: string;
+  };
+}
+
 export interface BloktorApiClient {
   getSpace(spaceId: number): Promise<SpaceData>;
   getComponents(spaceId: number): Promise<Component[]>;

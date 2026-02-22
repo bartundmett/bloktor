@@ -3,6 +3,7 @@
 import { Command } from "commander";
 
 import { handleCheckCommand } from "./commands/check.js";
+import { handleDiffCommand } from "./commands/diff.js";
 import { handleInitCommand } from "./commands/init.js";
 import { handleListRulesCommand } from "./commands/list-rules.js";
 import { handlePlaceholder } from "./commands/placeholders.js";
@@ -47,8 +48,12 @@ program
   .description("Vergleicht Setup zwischen lokal/remote oder zwei Spaces.")
   .option("--space <id>", "Target space id")
   .option("--source <pathOrSpace>", "Source schema path or space id")
-  .action(async () => {
-    await handlePlaceholder("diff", "Phase 2");
+  .option("--config <path>", "Config path")
+  .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
+  .option("--token <token>", "Storyblok management token")
+  .option("--format <format>", "terminal|json", "terminal")
+  .action(async (options) => {
+    process.exitCode = await handleDiffCommand(options);
   });
 
 program

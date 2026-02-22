@@ -1,6 +1,7 @@
 export { defineConfig, loadConfig, mergeConfigs, normalizeConfig, parseInlineRuleOverride } from "./core/config.js";
 export { buildRuleCatalog, resolveActiveRules, runEngine } from "./core/engine.js";
-export { listRules, runCheck, writeInitConfig } from "./core/runner.js";
+export { listRules, runCheck, runDiff, writeInitConfig } from "./core/runner.js";
+export { compareComponentSchemas } from "./diff/comparator.js";
 
 export { formatJsonReport } from "./reporter/json.js";
 export { formatMarkdownReport } from "./reporter/markdown.js";
@@ -23,6 +24,7 @@ export type {
   DataRequirement,
   Datasource,
   DatasourceEntry,
+  DiffClassification,
   EngineDataSnapshot,
   Finding,
   FindingSeverity,
@@ -36,10 +38,14 @@ export type {
   ReporterFormat,
   ResolvedBloktorConfig,
   ResolvedRule,
+  RunDiffOptions,
+  RunDiffResult,
   RuleCatalogEntry,
   RuleContext,
   RuleLevel,
   RuleSetting,
+  SchemaDiffChange,
+  SchemaDiffResult,
   RunCheckOptions,
   SpaceData,
   SpaceReference,
