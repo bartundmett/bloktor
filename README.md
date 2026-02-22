@@ -1,28 +1,118 @@
-# bloktor monorepo
+# Bloktor
 
-Foundation for the Bloktor product family:
+Bloktor is a configurable linting and governance toolkit for Storyblok spaces.
+It helps teams enforce schema standards, detect drift between environments, and automate quality checks in CI.
 
-- `packages/bloktor` (`@bloktor/core`): core engine, plugin API, built-in rules, reporters, testing utilities.
-- `packages/config-recommended`: official shareable recommended config package.
-- `packages/config-strict`: official shareable strict config package.
-- `apps/cli` (`bloktor`): npm CLI package with `npx bloktor` command and re-exported core API.
-- `apps/macos`: reserved for a future native macOS app.
-- `.github/actions/check-action`: reusable CI action for `bloktor check`.
-- `.github/workflows/bloktor-check.yml`: example CI workflow with SARIF upload.
-- `.github/workflows/ci.yml`: baseline CI for build, tests, and typecheck across Node 18/20.
-- `RELEASING.md`: package + action release runbooks.
+## Why Bloktor
 
-## Quick start
+- Rule-based checks for schema, naming, hierarchy, config, best practices, and drift
+- Built-in presets (`recommended`, `strict`) and shareable config packages
+- Plugin API for organization-specific rules
+- Snapshot and diff workflows for change tracking
+- Machine-readable outputs (`json`, `sarif`) for CI and tooling
+- Programmatic API for integrations and future desktop workflows
+
+## Install
 
 ```bash
-npm install
-npm run build
-npm test
+npm install --save-dev bloktor
 ```
 
-## Programmatic API
+Run the CLI:
 
-Use the diagnostics API for MCP servers, automation, or a future desktop app:
+```bash
+npx bloktor --help
+```
+
+## Quick Start
+
+1. Generate config:
+
+```bash
+npx bloktor init --preset recommended
+```
+
+2. Update `bloktor.config.js` with your `space` and token strategy.
+
+3. Run checks:
+
+```bash
+npx bloktor check
+```
+
+4. Run consolidated diagnostics (recommended for CI):
+
+```bash
+npx bloktor diagnose --fail-on error
+```
+
+## Example Config
+
+```js
+import { defineConfig } from "bloktor";
+import recommended from "bloktor-config-recommended";
+
+export default defineConfig({
+  space: 12345,
+  region: "eu",
+  token: process.env.STORYBLOK_OAUTH_TOKEN,
+  extends: [recommended],
+  rules: {
+    "schema/max-fields": ["warn", { max: 24 }]
+  },
+  ignore: ["legacy_*"]
+});
+```
+
+`extends` in `.bloktorrc.json` also supports preset aliases (`recommended`, `strict`) and package names.
+Plugin imports are only supported in `bloktor.config.js|ts|mjs|cjs`.
+
+## CLI Overview
+
+- `bloktor check`: run configured rules (`terminal|json|markdown|sarif`)
+- `bloktor diagnose`: score + summary + fail policy (`terminal|json`)
+- `bloktor fix`: dry-run by default, apply with `--apply`
+- `bloktor diff`: compare target schema against source space/file/cache
+- `bloktor snapshot`: write/list/inspect local schema snapshots
+- `bloktor list-rules`: list built-in and plugin rules
+- `bloktor create-rule`: scaffold a local rule
+- `bloktor create-plugin`: scaffold a publishable plugin package
+- `bloktor create-config`: scaffold a shareable config package
+
+## Drift and Snapshots
+
+```bash
+# Compare target space against a baseline space and update cache
+npx bloktor diff --space 12345 --source space:67890 --write-cache
+
+# Compare target space against cached baseline
+npx bloktor diff --space 12345
+
+# Write and inspect snapshots
+npx bloktor snapshot --space 12345
+npx bloktor snapshot list
+npx bloktor snapshot inspect --file .bloktor/snapshots/space-12345.json
+```
+
+## CI Usage
+
+Example GitHub Actions step:
+
+```yaml
+- name: Run Bloktor diagnose
+  run: npx bloktor diagnose --space ${{ secrets.STORYBLOK_SPACE_ID }} --token ${{ secrets.STORYBLOK_OAUTH_TOKEN }} --fail-on warning --format json
+```
+
+For SARIF pipelines:
+
+```yaml
+- name: Run Bloktor check (SARIF)
+  run: npx bloktor check --space ${{ secrets.STORYBLOK_SPACE_ID }} --token ${{ secrets.STORYBLOK_OAUTH_TOKEN }} --format sarif > bloktor.sarif
+```
+
+This repository also contains a reusable local GitHub Action at `.github/actions/check-action`.
+
+## Programmatic API
 
 ```ts
 import { diagnose } from "bloktor/api";
@@ -30,151 +120,32 @@ import { diagnose } from "bloktor/api";
 const result = await diagnose({
   spaceId: 12345,
   token: process.env.STORYBLOK_OAUTH_TOKEN,
-  configPath: "bloktor.config.js"
+  configPath: "bloktor.config.js",
+  failOn: "error"
 });
 
-console.log(result.score); // { score: 72, label: "Needs work" }
-console.log(result.summary); // { errors, warnings, info, total, activeRules }
+console.log(result.score);
+console.log(result.summary);
 ```
 
-`bloktor check --format json` now includes the same `score` and `summary` fields,
-plus `outputSchema` and `outputSchemaVersion` for stable machine parsing.
-Compatibility policy and schema changelog live in `CONTRACTS.md`.
-`bloktor diff --format json` includes the same contract metadata fields.
-Use `bloktor diagnose --format json` for one consolidated report payload
-including `failOn` and computed `exitCode`.
-For CI gating, use `bloktor diagnose --fail-on none|error|warning`.
+Output contracts are versioned via `outputSchema` and `outputSchemaVersion`.
+See `CONTRACTS.md` for compatibility policy and schema changelog.
 
-## Diff Snapshot Cache
+## Extension Development
 
-`bloktor diff` can use and maintain local snapshots in `.bloktor/snapshots/`:
+Scaffold a plugin:
 
 ```bash
-# Create/update target-space cache
-bloktor diff --space 12345 --source space:67890 --write-cache
-
-# Compare current target space against cached baseline
-bloktor diff --space 12345
-
-# Write a snapshot directly (without running a diff)
-bloktor snapshot --space 12345
-
-# List snapshots
-bloktor snapshot list
-
-# Inspect one snapshot
-bloktor snapshot inspect --file .bloktor/snapshots/space-12345.json
+npx bloktor create-plugin --name bloktor-plugin-acme
 ```
 
-The drift checks (`drift/schema-git-sync` and `drift/require-migration-for-breaking`)
-automatically use `.bloktor/snapshots/space-<spaceId>.json` when available.
-
-## CI Action
-
-Use the local reusable action:
-
-```yaml
-- uses: ./.github/actions/check-action
-  with:
-    space: ${{ secrets.STORYBLOK_SPACE_ID }}
-    token: ${{ secrets.STORYBLOK_OAUTH_TOKEN }}
-    config: bloktor.config.js
-    fail-on: error
-    comment: true
-    sarif-report: bloktor-report.sarif
-    upload-sarif: true
-```
-
-See `.github/actions/check-action/README.md` for full inputs and outputs.
-
-## Releasing
-
-Release workflows and tag strategy are documented in `RELEASING.md`.
-
-## Shareable Configs
-
-Use official config packages in `bloktor.config.js`:
-
-```js
-import { defineConfig } from "bloktor";
-import recommended from "bloktor-config-recommended";
-import strict from "bloktor-config-strict";
-
-export default defineConfig({
-  space: 12345,
-  region: "eu",
-  extends: [recommended]
-});
-```
-
-JSON fallback config also supports `extends` without plugin imports:
-
-```json
-{
-  "space": 12345,
-  "extends": ["recommended", "bloktor-config-recommended"],
-  "rules": {
-    "schema/max-fields": "off"
-  }
-}
-```
-
-## Plugin Scaffolding
-
-Bootstrap a publishable plugin package:
+Scaffold a shareable config:
 
 ```bash
-npm run -w bloktor dev -- create-plugin --name bloktor-plugin-example
+npx bloktor create-config --name bloktor-config-acme --preset recommended
 ```
 
-This generates:
-- `package.json` + `tsconfig.json` for a standalone TypeScript plugin package
-- `index.ts` with `meta`, `rules`, and preset `configs`
-- `rules/example-rule.ts` starter rule
-- `tests/example-rule.test.ts` using `RuleTester`
-
-## Config Scaffolding
-
-Bootstrap a shareable config package:
-
-```bash
-npm run -w bloktor dev -- create-config --name bloktor-config-acme
-```
-
-Optional `--preset strict` scaffolds from `bloktor-config-strict` instead of `bloktor-config-recommended`.
-
-## Scaffold To Publish
-
-Plugin package journey:
-
-```bash
-# 1) scaffold
-npm run -w bloktor dev -- create-plugin --name bloktor-plugin-acme
-
-# 2) implement + validate inside generated package
-cd bloktor-plugin-acme
-npm install
-npm run typecheck
-npm test
-npm run build
-
-# 3) publish rehearsal
-npm publish --dry-run --tag next
-```
-
-Shareable config package journey:
-
-```bash
-# 1) scaffold
-npm run -w bloktor dev -- create-config --name bloktor-config-acme --preset recommended
-
-# 2) tune rules + validate package shape
-cd bloktor-config-acme
-npm install
-npm publish --dry-run --tag next
-```
-
-Consumer config example:
+Use in consumer config:
 
 ```js
 import { defineConfig } from "bloktor";
@@ -191,3 +162,34 @@ export default defineConfig({
   }
 });
 ```
+
+## Documentation
+
+- [Docs Index](docs/README.md)
+- [Getting Started](docs/getting-started.md)
+- [Configuration](docs/configuration.md)
+- [Extensions](docs/extensions.md)
+- [Workflows](docs/workflows.md)
+- [Plugin Architecture Deep Dive](PLUGINS.md)
+- [Output Contracts](CONTRACTS.md)
+
+## Monorepo
+
+This repository is the foundation for the broader Bloktor product family:
+
+- `apps/cli` (`bloktor`): npm CLI package with `npx bloktor`
+- `packages/bloktor` (`@bloktor/core`): core engine, APIs, reporters, testing utils
+- `packages/config-recommended`: official recommended config package
+- `packages/config-strict`: official strict config package
+- `apps/macos`: reserved for future native macOS app
+
+For maintainers:
+
+```bash
+npm install
+npm run build
+npm test
+npm run typecheck
+```
+
+Release and action runbooks: `RELEASING.md`.

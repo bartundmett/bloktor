@@ -1,0 +1,140 @@
+# Configuration
+
+Bloktor resolves config from one of these files (in order):
+
+1. `bloktor.config.ts`
+2. `bloktor.config.mjs`
+3. `bloktor.config.js`
+4. `bloktor.config.cjs`
+5. `.bloktorrc.json`
+
+Use JavaScript/TypeScript config for full features (especially plugins).
+
+## Recommended JS config
+
+```js
+import { defineConfig } from "bloktor";
+import recommended from "bloktor-config-recommended";
+
+export default defineConfig({
+  space: 12345,
+  region: "eu",
+  token: process.env.STORYBLOK_OAUTH_TOKEN,
+  extends: [recommended],
+  rules: {
+    "schema/max-fields": ["warn", { max: 20 }],
+    "naming/component-convention": ["error", { convention: "snake_case" }]
+  },
+  settings: {
+    acme: {
+      requiredLocales: ["en", "de"]
+    }
+  },
+  ignore: [
+    "legacy_*",
+    "legacy_page.*"
+  ],
+  compareWith: {
+    prod: { space: 67890, region: "eu" }
+  }
+});
+```
+
+## JSON fallback config
+
+`.bloktorrc.json` is supported for simple setups and `extends`, but it cannot import plugins.
+
+```json
+{
+  "space": 12345,
+  "extends": ["recommended", "bloktor-config-recommended"],
+  "rules": {
+    "schema/max-fields": "off"
+  }
+}
+```
+
+If a JSON config chain includes plugin objects, Bloktor fails with an explicit error.
+
+## Config fields
+
+- `space?: number`
+- `region?: string` (defaults to `"eu"`)
+- `token?: string` (can also come from `STORYBLOK_OAUTH_TOKEN` or `STORYBLOK_TOKEN`)
+- `extends?: BloktorConfigInput[]`
+- `plugins?: Record<string, BloktorPlugin>`
+- `rules?: Record<string, RuleSetting>`
+- `settings?: Record<string, unknown>`
+- `ignore?: string[]`
+- `compareWith?: Record<string, { space: number; region?: string }>`
+
+## Rule settings
+
+Each rule supports:
+
+- severity only: `"off" | "warn" | "error"` or `0 | 1 | 2`
+- severity + options: `["warn", { ...options }]`
+
+Example:
+
+```js
+rules: {
+  "schema/no-untyped-bloks": "error",
+  "hierarchy/max-nesting-depth": ["warn", { max: 3 }]
+}
+```
+
+Inline override from CLI:
+
+```bash
+npx bloktor check --rule schema/no-untyped-bloks=off
+```
+
+## Extends behavior
+
+`extends` accepts:
+
+- built-in aliases: `"recommended"`, `"strict"`, `"bloktor:recommended"`, `"bloktor:strict"`
+- npm packages exporting config objects/arrays
+- local config modules
+- inline config objects
+
+Merge behavior is deterministic:
+
+- scalar fields (`space`, `region`, `token`): later value wins
+- `plugins`, `rules`, `compareWith`: shallow merged, later keys win
+- `settings`: deep merged per nested object key
+- `ignore`: concatenated and deduplicated
+
+## Ignore matching behavior
+
+`ignore` patterns are matched against finding targets, not rule IDs.
+
+Candidates used for matching:
+
+- space finding: `space`
+- component finding: `<component>`
+- field finding: `<component>.<field>` and `<component>`
+- group finding: `<group>`
+- datasource finding: `<datasource>`
+
+Patterns use `minimatch` syntax.
+
+## Built-in presets
+
+In JS config:
+
+```js
+import { builtInPlugin, defineConfig } from "bloktor";
+
+export default defineConfig({
+  extends: [builtInPlugin.configs.recommended]
+});
+```
+
+In JSON config:
+
+- `"extends": ["recommended"]`
+- `"extends": ["strict"]`
+
+See also [Extensions](./extensions.md) for plugin and custom rule wiring.

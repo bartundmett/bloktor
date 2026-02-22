@@ -1,0 +1,185 @@
+# Extensions (Plugins and Rules)
+
+Bloktor extensibility follows three building blocks:
+
+- `rule`: one check (optional fixer)
+- `plugin`: package containing one or more rules (and optional preset configs)
+- `shareable config`: package exporting reusable config arrays/objects
+
+## Scaffold a plugin package
+
+```bash
+npx bloktor create-plugin --name bloktor-plugin-acme
+```
+
+Optional flags:
+
+- `--namespace <name>`
+- `--rule-name <name>`
+- `--out-dir <path>`
+- `--force`
+
+Generated structure:
+
+- `index.ts` plugin entry (`meta`, `rules`, `configs`)
+- `rules/example-rule.ts` starter rule
+- `tests/example-rule.test.ts` starter test with `RuleTester`
+- `package.json`, `tsconfig.json`, `README.md`
+
+## Use plugin in config
+
+```js
+import { defineConfig } from "bloktor";
+import acme from "bloktor-plugin-acme";
+
+export default defineConfig({
+  plugins: {
+    acme
+  },
+  rules: {
+    "acme/example-rule": "warn"
+  }
+});
+```
+
+## Write a custom rule
+
+```ts
+import type { BloktorRuleDefinition } from "bloktor";
+
+const rule: BloktorRuleDefinition = {
+  meta: {
+    description: "Require SEO component",
+    category: "schema",
+    defaultSeverity: "warn",
+    schema: [
+      {
+        type: "object",
+        properties: {
+          componentName: { type: "string", default: "seo" }
+        },
+        additionalProperties: false
+      }
+    ]
+  },
+  requires: ["components"],
+  async check({ components, options }) {
+    const componentName =
+      typeof options.componentName === "string" ? options.componentName : "seo";
+
+    if (components.some((component) => component.name === componentName)) {
+      return [];
+    }
+
+    return [
+      {
+        ruleId: "acme/require-seo-component",
+        severity: "warn",
+        message: `Missing component "${componentName}".`,
+        target: { type: "space" }
+      }
+    ];
+  }
+};
+
+export default rule;
+```
+
+## Rule context and data requirements
+
+`requires` controls what data Bloktor fetches before running `check()`:
+
+- `components`
+- `componentGroups`
+- `datasources`
+- `spaceRoles`
+- `workflows`
+- `presets`
+- `stories`
+
+Available rule context includes:
+
+- `space`
+- fetched resources listed above
+- `options` (validated rule options)
+- `settings` (global config settings)
+- `compareWith` (cross-space references)
+- `api` (Storyblok API client)
+
+## Fixable rules
+
+Rules can declare `meta.fixable`:
+
+- `"safe"`: automatic, low risk
+- `"confirm"`: requires explicit confirmation
+- `"migration"`: produces migration script output
+
+Implement `fix(finding, context)` to return:
+
+- `applied`
+- `description`
+- `operations` (API operations, if applicable)
+- optional `migrationScript`
+
+Users run fixes with:
+
+```bash
+npx bloktor fix               # dry-run
+npx bloktor fix --apply --yes
+```
+
+## Test rules
+
+Use `RuleTester` from `bloktor/testing`:
+
+```ts
+import { describe } from "vitest";
+import { RuleTester } from "bloktor/testing";
+import rule from "../rules/example-rule.js";
+
+const tester = new RuleTester(rule, "acme/example-rule");
+
+describe("acme/example-rule", () => {
+  tester.valid([{ name: "passes", components: [{ name: "seo" }] }]);
+  tester.invalid([
+    {
+      name: "fails",
+      components: [{ name: "page" }],
+      expectedFindings: [{ message: /Missing component "seo"/ }]
+    }
+  ]);
+});
+```
+
+## Scaffold single local rules
+
+For quick local rule authoring without creating a full plugin package:
+
+```bash
+npx bloktor create-rule --name local/require-seo-fields --category schema
+```
+
+## Scaffold shareable config packages
+
+```bash
+npx bloktor create-config --name bloktor-config-acme --preset recommended
+```
+
+Use it:
+
+```js
+import { defineConfig } from "bloktor";
+import acmeConfig from "bloktor-config-acme";
+
+export default defineConfig({
+  extends: [acmeConfig]
+});
+```
+
+## Packaging recommendations
+
+- plugin package names: `bloktor-plugin-<name>` or `@scope/bloktor-plugin-<name>`
+- config package names: `bloktor-config-<name>` or `@scope/bloktor-config-<name>`
+- publish with `npm publish --dry-run` before real release
+
+For deeper internals and design rationale, see [PLUGINS.md](../PLUGINS.md).

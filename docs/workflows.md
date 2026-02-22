@@ -1,0 +1,102 @@
+# Workflows
+
+This page shows practical usage patterns for day-to-day engineering and CI.
+
+## Local development loop
+
+1. Create or update config (`bloktor.config.js`).
+2. Run lint checks.
+3. Triage findings.
+4. Preview or apply fixes.
+5. Re-run checks.
+
+Example:
+
+```bash
+npx bloktor check
+npx bloktor fix
+npx bloktor fix --apply --yes
+npx bloktor check --strict
+```
+
+## Baseline drift tracking
+
+Capture a baseline snapshot from a trusted space:
+
+```bash
+npx bloktor snapshot --space 12345
+```
+
+Compare current target with cached baseline:
+
+```bash
+npx bloktor diff --space 12345
+```
+
+Compare two spaces directly and update cache:
+
+```bash
+npx bloktor diff --space 12345 --source space:67890 --write-cache
+```
+
+Inspect local snapshots:
+
+```bash
+npx bloktor snapshot list
+npx bloktor snapshot inspect --file .bloktor/snapshots/space-12345.json
+```
+
+## CI gating with diagnose
+
+Use a single machine-readable report:
+
+```bash
+npx bloktor diagnose --format json --fail-on warning > bloktor-report.json
+```
+
+`--fail-on` policies:
+
+- `none`: always exit 0
+- `error`: fail only on errors
+- `warning`: fail on warnings or errors
+
+## CI gating with check
+
+Use `check` when you need reporter formats like SARIF:
+
+```bash
+npx bloktor check --format sarif > bloktor.sarif
+```
+
+For warning-sensitive pipelines:
+
+```bash
+npx bloktor check --strict
+```
+
+## Rule override workflow
+
+Temporarily tune one rule from CLI without changing committed config:
+
+```bash
+npx bloktor check --rule schema/no-untyped-bloks=off
+```
+
+This is useful for migration windows or targeted experiments.
+
+## Monorepo maintainer workflow
+
+In this repository:
+
+```bash
+npm install
+npm run build
+npm test
+npm run typecheck
+```
+
+Run CLI entrypoint locally:
+
+```bash
+npm run -w bloktor dev -- diagnose --space 12345 --token "$STORYBLOK_OAUTH_TOKEN"
+```
