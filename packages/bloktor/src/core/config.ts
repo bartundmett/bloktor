@@ -1,9 +1,10 @@
 import { createJiti } from "jiti";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { builtInPlugin } from "../rules/index.js";
 import type {
   BloktorConfig,
   BloktorConfigInput,
@@ -60,6 +61,12 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Loade
     (acc, current) => mergeConfigs(acc, current),
     {}
   );
+
+  if (configPath.endsWith(".json") && hasPlugins(mergedFromFile)) {
+    throw new Error(
+      "Plugin imports are not supported in .bloktorrc.json. Use bloktor.config.js/ts for plugins."
+    );
+  }
 
   const withCliOverrides = mergeConfigs(mergedFromFile, {
     space: options.spaceId,
@@ -153,17 +160,26 @@ async function resolveConfigPath(cwd: string, configPath?: string): Promise<stri
 }
 
 async function loadConfigFile(configPath: string): Promise<BloktorConfigInput> {
+  const absolutePath = resolve(configPath);
+  return loadConfigFileInternal(absolutePath, new Set<string>());
+}
+
+async function loadConfigFileInternal(
+  configPath: string,
+  stack: Set<string>
+): Promise<BloktorConfigInput> {
+  if (stack.has(configPath)) {
+    throw new Error(`Detected circular config extends chain involving ${configPath}.`);
+  }
+
+  const nextStack = new Set(stack);
+  nextStack.add(configPath);
+
   if (configPath.endsWith(".json")) {
     const raw = await readFile(configPath, "utf8");
-    const parsed = JSON.parse(raw) as BloktorConfig;
+    const parsed = JSON.parse(raw) as unknown;
 
-    if (parsed.plugins && Object.keys(parsed.plugins).length > 0) {
-      throw new Error(
-        "Plugin imports are not supported in .bloktorrc.json. Use bloktor.config.js/ts for plugins."
-      );
-    }
-
-    return parsed;
+    return resolveJsonConfigExtends(parsed, dirname(configPath), nextStack);
   }
 
   let loadedModule: unknown;
@@ -176,6 +192,98 @@ async function loadConfigFile(configPath: string): Promise<BloktorConfigInput> {
   }
 
   return extractConfigExport(loadedModule, configPath);
+}
+
+async function resolveJsonConfigExtends(
+  input: unknown,
+  baseDir: string,
+  stack: Set<string>
+): Promise<BloktorConfig> {
+  if (!isPlainObject(input)) {
+    throw new Error("Config file must export an object or an array of objects.");
+  }
+
+  const source = input as Record<string, unknown>;
+  const extendsInput = source.extends;
+  let resolvedExtends: BloktorConfigInput[] | undefined;
+
+  if (extendsInput !== undefined) {
+    if (!Array.isArray(extendsInput)) {
+      throw new Error("Config extends must be an array.");
+    }
+
+    resolvedExtends = [];
+    for (const entry of extendsInput) {
+      resolvedExtends.push(await resolveJsonExtendEntry(entry, baseDir, stack));
+    }
+  }
+
+  const nextConfig = { ...source } as BloktorConfig;
+  if (resolvedExtends) {
+    nextConfig.extends = resolvedExtends;
+  }
+
+  return nextConfig;
+}
+
+async function resolveJsonExtendEntry(
+  entry: unknown,
+  baseDir: string,
+  stack: Set<string>
+): Promise<BloktorConfigInput> {
+  if (typeof entry === "string") {
+    return resolveJsonExtendString(entry, baseDir, stack);
+  }
+
+  if (Array.isArray(entry)) {
+    const resolved: BloktorConfig[] = [];
+
+    for (const value of entry) {
+      const next = await resolveJsonExtendEntry(value, baseDir, stack);
+      if (Array.isArray(next)) {
+        resolved.push(...next);
+      } else {
+        resolved.push(next);
+      }
+    }
+
+    return resolved;
+  }
+
+  return resolveJsonConfigExtends(entry, baseDir, stack);
+}
+
+async function resolveJsonExtendString(
+  rawSpecifier: string,
+  baseDir: string,
+  stack: Set<string>
+): Promise<BloktorConfigInput> {
+  const specifier = rawSpecifier.trim();
+  if (!specifier) {
+    throw new Error("Config extends entries must not be empty strings.");
+  }
+
+  if (specifier === "recommended" || specifier === "bloktor:recommended") {
+    return structuredClone(builtInPlugin.configs?.recommended ?? {});
+  }
+
+  if (specifier === "strict" || specifier === "bloktor:strict") {
+    return structuredClone(builtInPlugin.configs?.strict ?? {});
+  }
+
+  const jiti = createJiti(resolve(baseDir, "__bloktor-resolver__.js"), { interopDefault: true });
+  let resolvedPath: string;
+
+  try {
+    resolvedPath = jiti.resolve(specifier);
+  } catch {
+    const fallbackJiti = createJiti(resolve(process.cwd(), "__bloktor-resolver__.js"), {
+      interopDefault: true
+    });
+    resolvedPath = fallbackJiti.resolve(specifier);
+  }
+
+  return loadConfigFileInternal(resolvedPath, stack);
 }
 
 function extractConfigExport(moduleValue: unknown, configPath: string): BloktorConfigInput {
@@ -266,4 +374,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 function unique(values: string[]): string[] {
   return [...new Set(values)];
+}
+
+function hasPlugins(config: BloktorConfig): boolean {
+  return Boolean(config.plugins && Object.keys(config.plugins).length > 0);
 }

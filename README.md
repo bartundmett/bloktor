@@ -73,3 +73,15 @@ export default defineConfig({
   extends: [recommended]
 });
 ```
+
+JSON fallback config also supports `extends` without plugin imports:
+
+```json
+{
+  "space": 12345,
+  "extends": ["recommended", "bloktor-config-recommended"],
+  "rules": {
+    "schema/max-fields": "off"
+  }
+}
+```
