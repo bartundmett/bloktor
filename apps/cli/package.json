@@ -1,0 +1,21 @@
+{
+  "name": "@bloktor/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "bloktor": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf dist tsconfig.tsbuildinfo"
+  },
+  "dependencies": {
+    "bloktor": "0.1.0",
+    "commander": "^13.1.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2"
+  }
+}

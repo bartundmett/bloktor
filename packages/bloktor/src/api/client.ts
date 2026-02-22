@@ -1,0 +1,336 @@
+import type {
+  BloktorApiClient,
+  Component,
+  ComponentGroup,
+  Datasource,
+  DatasourceEntry,
+  Preset,
+  SpaceData,
+  StorySummary,
+  Workflow
+} from "../core/types.js";
+
+const REGION_BASE_URL: Record<string, string> = {
+  eu: "https://mapi.storyblok.com/v1",
+  us: "https://mapi-us.storyblok.com/v1",
+  ca: "https://mapi-ca.storyblok.com/v1",
+  ap: "https://mapi-ap.storyblok.com/v1"
+};
+
+export interface StoryblokManagementApiClientOptions {
+  token: string;
+  region?: string;
+  rateLimitMs?: number;
+  fetchImpl?: typeof fetch;
+}
+
+export class StoryblokManagementApiClient implements BloktorApiClient {
+  private readonly token: string;
+  private readonly region: string;
+  private readonly baseUrl: string;
+  private readonly minIntervalMs: number;
+  private readonly fetchImpl: typeof fetch;
+
+  private lastRequestAt = 0;
+  private queue: Promise<void> = Promise.resolve();
+  private cache = new Map<string, Promise<unknown>>();
+
+  constructor(options: StoryblokManagementApiClientOptions) {
+    this.token = options.token;
+    this.region = options.region ?? "eu";
+    this.baseUrl = REGION_BASE_URL[this.region] ?? REGION_BASE_URL.eu;
+    this.minIntervalMs = options.rateLimitMs ?? 120;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+
+    if (!this.token) {
+      throw new Error("A Storyblok management token is required.");
+    }
+  }
+
+  async getSpace(spaceId: number): Promise<SpaceData> {
+    return this.cached(`space:${spaceId}`, async () => {
+      const response = await this.get<Record<string, unknown>>(`/spaces/${spaceId}`);
+      const rawSpace = (response.space as Record<string, unknown> | undefined) ?? response;
+
+      return normalizeSpace(rawSpace, this.region);
+    });
+  }
+
+  async getComponents(spaceId: number): Promise<Component[]> {
+    return this.cached(`components:${spaceId}`, async () => {
+      const response = await this.get<{ components?: unknown[] }>(`/spaces/${spaceId}/components`);
+      const components = response.components ?? [];
+
+      return components.map((component) => normalizeComponent(component));
+    });
+  }
+
+  async getComponentGroups(spaceId: number): Promise<ComponentGroup[]> {
+    return this.cached(`componentGroups:${spaceId}`, async () => {
+      const response = await this.get<{ component_groups?: unknown[] }>(
+        `/spaces/${spaceId}/component_groups`
+      );
+
+      return (response.component_groups ?? []).map((group) => normalizeComponentGroup(group));
+    });
+  }
+
+  async getDatasources(spaceId: number): Promise<Datasource[]> {
+    return this.cached(`datasources:${spaceId}`, async () => {
+      const response = await this.get<{ datasources?: unknown[] }>(`/spaces/${spaceId}/datasources`);
+
+      return (response.datasources ?? []).map((datasource) => normalizeDatasource(datasource));
+    });
+  }
+
+  async getWorkflows(spaceId: number): Promise<Workflow[]> {
+    return this.cached(`workflows:${spaceId}`, async () => {
+      const response = await this.get<{ workflows?: unknown[] }>(`/spaces/${spaceId}/workflows`);
+
+      return (response.workflows ?? []).map((workflow) => normalizeWorkflow(workflow));
+    });
+  }
+
+  async getPresets(spaceId: number): Promise<Preset[]> {
+    return this.cached(`presets:${spaceId}`, async () => {
+      const response = await this.get<{ presets?: unknown[] }>(`/spaces/${spaceId}/presets`);
+
+      return (response.presets ?? []).map((preset) => normalizePreset(preset));
+    });
+  }
+
+  async getStories(spaceId: number): Promise<StorySummary[]> {
+    return this.cached(`stories:${spaceId}`, async () => {
+      const stories: StorySummary[] = [];
+      const perPage = 100;
+      let page = 1;
+
+      while (true) {
+        const response = await this.get<{ stories?: unknown[] }>(`/spaces/${spaceId}/stories`, {
+          page,
+          per_page: perPage
+        });
+
+        const batch = (response.stories ?? []).map((story) => normalizeStory(story));
+        stories.push(...batch);
+
+        if (batch.length < perPage) {
+          break;
+        }
+
+        page += 1;
+      }
+
+      return stories;
+    });
+  }
+
+  private async get<T>(path: string, query?: Record<string, string | number>): Promise<T> {
+    const url = new URL(`${this.baseUrl}${path}`);
+
+    for (const [key, value] of Object.entries(query ?? {})) {
+      url.searchParams.set(key, String(value));
+    }
+
+    return this.enqueue(async () => {
+      const response = await this.fetchImpl(url, {
+        headers: {
+          Authorization: this.token,
+          Accept: "application/json"
+        }
+      });
+
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(
+          `Storyblok API request failed (${response.status} ${response.statusText}) for ${url.pathname}: ${body}`
+        );
+      }
+
+      return (await response.json()) as T;
+    });
+  }
+
+  private async enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const scheduled = this.queue.then(async () => {
+      const wait = this.minIntervalMs - (Date.now() - this.lastRequestAt);
+      if (wait > 0) {
+        await sleep(wait);
+      }
+
+      this.lastRequestAt = Date.now();
+    });
+
+    const result = scheduled.then(task);
+    this.queue = result.then(
+      () => undefined,
+      () => undefined
+    );
+
+    return result;
+  }
+
+  private async cached<T>(key: string, resolver: () => Promise<T>): Promise<T> {
+    if (!this.cache.has(key)) {
+      this.cache.set(key, resolver());
+    }
+
+    return (await this.cache.get(key)) as T;
+  }
+}
+
+function normalizeSpace(value: unknown, region: string): SpaceData {
+  const raw = asObject(value);
+
+  const languageCodes = toArray(raw.language_codes)
+    .map((code) => toString(code))
+    .filter((code): code is string => Boolean(code));
+
+  const languages = languageCodes.map((code) => ({ code }));
+
+  return {
+    id: toNumber(raw.id, 0),
+    name: toString(raw.name) ?? "Unknown Space",
+    region: toString(raw.region) ?? region,
+    languages,
+    defaultLanguage: toString(raw.default_lang) ?? languageCodes[0] ?? "default",
+    hasMultiLanguage: languageCodes.length > 1,
+    plan: toString(raw.plan) ?? "unknown"
+  };
+}
+
+function normalizeComponent(value: unknown): Component {
+  const raw = asObject(value);
+
+  return {
+    id: toNumber(raw.id, 0),
+    name: toString(raw.name) ?? "unknown_component",
+    display_name: toString(raw.display_name) ?? "",
+    schema: asObject(raw.schema) as Component["schema"],
+    is_root: toBoolean(raw.is_root),
+    is_nestable: toBoolean(raw.is_nestable),
+    component_group_uuid: toNullableString(raw.component_group_uuid),
+    component_group_name: toNullableString(raw.component_group_name),
+    preset_ids: toArray(raw.preset_ids)
+      .map((id) => toNumber(id))
+      .filter((id): id is number => typeof id === "number"),
+    created_at: toString(raw.created_at) ?? "",
+    updated_at: toString(raw.updated_at) ?? ""
+  };
+}
+
+function normalizeComponentGroup(value: unknown): ComponentGroup {
+  const raw = asObject(value);
+
+  return {
+    uuid: toString(raw.uuid) ?? toString(raw.id) ?? "",
+    name: toString(raw.name) ?? ""
+  };
+}
+
+function normalizeDatasource(value: unknown): Datasource {
+  const raw = asObject(value);
+
+  const entries = toArray(raw.entries).map((entry) => normalizeDatasourceEntry(entry));
+
+  return {
+    id: toNumber(raw.id, 0),
+    name: toString(raw.name) ?? "",
+    slug: toString(raw.slug) ?? "",
+    dimensions: toArray(raw.dimensions)
+      .map((item) => toString(item))
+      .filter((item): item is string => Boolean(item)),
+    entries
+  };
+}
+
+function normalizeDatasourceEntry(value: unknown): DatasourceEntry {
+  const raw = asObject(value);
+
+  return {
+    id: toNumber(raw.id, 0),
+    name: toString(raw.name) ?? "",
+    value: toString(raw.value) ?? "",
+    dimension_value: toString(raw.dimension_value)
+  };
+}
+
+function normalizeWorkflow(value: unknown): Workflow {
+  const raw = asObject(value);
+
+  return {
+    id: toNumber(raw.id, 0),
+    name: toString(raw.name) ?? "",
+    content_types: toArray(raw.content_types)
+      .map((item) => toString(item))
+      .filter((item): item is string => Boolean(item))
+  };
+}
+
+function normalizePreset(value: unknown): Preset {
+  const raw = asObject(value);
+
+  return {
+    id: toNumber(raw.id, 0),
+    name: toString(raw.name) ?? "",
+    component_id: toNumber(raw.component_id, 0)
+  };
+}
+
+function normalizeStory(value: unknown): StorySummary {
+  const raw = asObject(value);
+
+  return {
+    id: toNumber(raw.id, 0),
+    name: toString(raw.name) ?? "",
+    slug: toString(raw.slug) ?? "",
+    content_type: toString(raw.content_type)
+  };
+}
+
+function asObject(value: unknown): Record<string, unknown> {
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+
+  return {};
+}
+
+function toArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function toString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function toNullableString(value: unknown): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  return toString(value) ?? null;
+}
+
+function toNumber(value: unknown, fallback?: number): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return fallback ?? 0;
+}
+
+function toBoolean(value: unknown): boolean {
+  return value === true || value === "true" || value === 1;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}

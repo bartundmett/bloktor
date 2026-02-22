@@ -1,0 +1,25 @@
+{
+  "name": "bloktor-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run -w bloktor build && npm run -w @bloktor/cli build",
+    "dev": "npm run -w bloktor build && npm run -w @bloktor/cli dev",
+    "test": "npm run -w bloktor test",
+    "typecheck": "npm run -w bloktor build && npm run -w bloktor typecheck && npm run -w @bloktor/cli typecheck",
+    "clean": "npm run -w bloktor clean && npm run -w @bloktor/cli clean"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.8"
+  }
+}

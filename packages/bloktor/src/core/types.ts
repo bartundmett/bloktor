@@ -1,0 +1,321 @@
+export type RuleCategory =
+  | "schema"
+  | "hierarchy"
+  | "naming"
+  | "config"
+  | "best-practice"
+  | "drift";
+
+export type RuleLevel = "off" | "warn" | "error" | 0 | 1 | 2;
+export type FindingSeverity = "error" | "warn" | "info";
+export type FixKind = "safe" | "confirm" | "migration";
+export type ReporterFormat = "terminal" | "json" | "markdown" | "sarif";
+
+export type JSONSchema = Record<string, unknown>;
+
+export interface BloktorPlugin {
+  meta: {
+    name: string;
+    version: string;
+  };
+  rules: Record<string, BloktorRuleDefinition>;
+  configs?: Record<string, BloktorConfigInput>;
+}
+
+export type DataRequirement =
+  | "components"
+  | "componentGroups"
+  | "datasources"
+  | "workflows"
+  | "presets"
+  | "spaces"
+  | "stories";
+
+export interface BloktorRuleDefinition {
+  meta: {
+    description: string;
+    category: RuleCategory;
+    defaultSeverity: "error" | "warn";
+    fixable?: FixKind;
+    docs?: {
+      description: string;
+      url?: string;
+    };
+    schema?: JSONSchema[];
+  };
+  requires: DataRequirement[];
+  check(context: RuleContext): Promise<Finding[]>;
+  fix?(finding: Finding, context: FixContext): Promise<FixResult>;
+}
+
+export interface RuleContext {
+  space: SpaceData;
+  components: Component[];
+  componentGroups: ComponentGroup[];
+  datasources?: Datasource[];
+  workflows?: Workflow[];
+  presets?: Preset[];
+  stories?: StorySummary[];
+
+  options: Record<string, unknown>;
+  api: BloktorApiClient;
+  settings: Record<string, unknown>;
+}
+
+export interface Finding {
+  ruleId: string;
+  severity: FindingSeverity;
+  message: string;
+  target: FindingTarget;
+  suggestion?: string;
+  docs?: string;
+  impact?: {
+    storiesUsing: number;
+  };
+}
+
+export type FindingTarget =
+  | { type: "space" }
+  | { type: "component"; component: string }
+  | { type: "field"; component: string; field: string }
+  | { type: "group"; group: string }
+  | { type: "datasource"; datasource: string };
+
+export interface FixContext {
+  api: BloktorApiClient;
+  space: SpaceData;
+  dryRun: boolean;
+  confirm(message: string): Promise<boolean>;
+}
+
+export interface FixResult {
+  applied: boolean;
+  description: string;
+  operations: FixOperation[];
+  migrationScript?: {
+    filename: string;
+    content: string;
+  };
+}
+
+export type FixOperation =
+  | {
+      type: "add-field";
+      component: string;
+      field: string;
+      fieldConfig: Partial<FieldDefinition>;
+    }
+  | { type: "remove-field"; component: string; field: string }
+  | {
+      type: "update-field";
+      component: string;
+      field: string;
+      changes: Partial<FieldDefinition>;
+    }
+  | {
+      type: "update-component";
+      component: string;
+      changes: Partial<Component>;
+    }
+  | { type: "delete-component"; component: string }
+  | { type: "create-group"; name: string }
+  | { type: "assign-group"; component: string; group: string }
+  | {
+      type: "update-datasource";
+      datasource: string;
+      changes: Record<string, unknown>;
+    };
+
+export interface SpaceData {
+  id: number;
+  name: string;
+  region: string;
+  languages: Language[];
+  defaultLanguage: string;
+  hasMultiLanguage: boolean;
+  plan: string;
+}
+
+export interface Language {
+  code: string;
+  name?: string;
+  fallback?: string;
+}
+
+export interface Component {
+  id: number;
+  name: string;
+  display_name: string;
+  schema: Record<string, FieldDefinition>;
+  is_root: boolean;
+  is_nestable: boolean;
+  component_group_uuid: string | null;
+  component_group_name: string | null;
+  preset_ids: number[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FieldDefinition {
+  type: string;
+  pos: number;
+  required?: boolean;
+  translatable?: boolean;
+  description?: string;
+  display_name?: string;
+  default_value?: unknown;
+  component_whitelist?: string[];
+  component_group_whitelist?: string[];
+  restrict_type?: string;
+  restrict_components?: boolean;
+  maximum?: number;
+  minimum?: number;
+  max_length?: number;
+  filetypes?: string[];
+  custom_toolbar?: boolean;
+  toolbar?: string[];
+}
+
+export interface ComponentGroup {
+  uuid: string;
+  name: string;
+}
+
+export interface Datasource {
+  id: number;
+  name: string;
+  slug: string;
+  dimensions?: string[];
+  entries?: DatasourceEntry[];
+}
+
+export interface DatasourceEntry {
+  id: number;
+  name: string;
+  value: string;
+  dimension_value?: string;
+}
+
+export interface Workflow {
+  id: number;
+  name: string;
+  content_types?: string[];
+}
+
+export interface Preset {
+  id: number;
+  name: string;
+  component_id: number;
+}
+
+export interface StorySummary {
+  id: number;
+  name: string;
+  slug: string;
+  content_type?: string;
+}
+
+export interface SpaceReference {
+  space: number;
+  region?: string;
+}
+
+export type RuleSetting = RuleLevel | [RuleLevel, ...unknown[]];
+
+export interface BloktorConfig {
+  space?: number;
+  region?: string;
+  token?: string;
+  extends?: BloktorConfigInput[];
+  plugins?: Record<string, BloktorPlugin>;
+  rules?: Record<string, RuleSetting>;
+  settings?: Record<string, unknown>;
+  ignore?: string[];
+  compareWith?: Record<string, SpaceReference>;
+}
+
+export type BloktorConfigInput = BloktorConfig | BloktorConfig[];
+
+export interface ResolvedBloktorConfig {
+  space?: number;
+  region: string;
+  token?: string;
+  plugins: Record<string, BloktorPlugin>;
+  rules: Record<string, RuleSetting>;
+  settings: Record<string, unknown>;
+  ignore: string[];
+  compareWith: Record<string, SpaceReference>;
+}
+
+export interface LoadedConfig {
+  path: string | null;
+  config: ResolvedBloktorConfig;
+}
+
+export interface RuleCatalogEntry {
+  id: string;
+  definition: BloktorRuleDefinition;
+  source: "built-in" | "plugin";
+  pluginNamespace?: string;
+  pluginName?: string;
+}
+
+export interface ResolvedRule {
+  id: string;
+  definition: BloktorRuleDefinition;
+  severity: Exclude<FindingSeverity, "info"> | null;
+  level: RuleLevel;
+  options: unknown[];
+  source: "built-in" | "plugin";
+  pluginNamespace?: string;
+  pluginName?: string;
+}
+
+export interface EngineDataSnapshot {
+  space: SpaceData;
+  components: Component[];
+  componentGroups: ComponentGroup[];
+  datasources?: Datasource[];
+  workflows?: Workflow[];
+  presets?: Preset[];
+  stories?: StorySummary[];
+}
+
+export interface EngineRunInput {
+  config: ResolvedBloktorConfig;
+  spaceId: number;
+  region: string;
+  apiClient: BloktorApiClient;
+}
+
+export interface CheckRunResult {
+  space: SpaceData;
+  findings: Finding[];
+  counts: Record<FindingSeverity, number>;
+  activeRules: ResolvedRule[];
+}
+
+export interface RunCheckOptions {
+  cwd?: string;
+  configPath?: string;
+  spaceId?: number;
+  region?: string;
+  token?: string;
+  ruleOverrides?: Record<string, RuleSetting>;
+  apiClient?: BloktorApiClient;
+}
+
+export interface ListRulesOptions {
+  cwd?: string;
+  configPath?: string;
+}
+
+export interface BloktorApiClient {
+  getSpace(spaceId: number): Promise<SpaceData>;
+  getComponents(spaceId: number): Promise<Component[]>;
+  getComponentGroups(spaceId: number): Promise<ComponentGroup[]>;
+  getDatasources(spaceId: number): Promise<Datasource[]>;
+  getWorkflows(spaceId: number): Promise<Workflow[]>;
+  getPresets(spaceId: number): Promise<Preset[]>;
+  getStories(spaceId: number): Promise<StorySummary[]>;
+}
