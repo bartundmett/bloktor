@@ -4,7 +4,7 @@ import {
   formatSarifReport,
   formatTerminalReport,
   parseInlineRuleOverride,
-  runCheck
+  runCheck,
 } from "@bloktor/core";
 import type { ReporterFormat, RuleSetting } from "@bloktor/core";
 
@@ -26,7 +26,7 @@ export async function handleCheckCommand(options: CheckCommandOptions): Promise<
     spaceId: parseOptionalNumber(options.space),
     region: options.region,
     token: options.token,
-    ruleOverrides: overrides
+    ruleOverrides: overrides,
   });
 
   const format = options.format ?? "terminal";

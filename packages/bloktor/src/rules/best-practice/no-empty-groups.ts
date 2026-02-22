@@ -11,7 +11,7 @@ const noEmptyGroupsRule: BloktorRuleDefinition = {
     fixable: "confirm",
     docs: {
       description:
-        "Empty groups create noise in the editor sidebar and usually indicate stale setup."
+        "Empty groups create noise in the editor sidebar and usually indicate stale setup.",
     },
     schema: [
       {
@@ -20,12 +20,12 @@ const noEmptyGroupsRule: BloktorRuleDefinition = {
           ignoreGroups: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["componentGroups", "components"],
   async check({ componentGroups, components, options }) {
@@ -33,12 +33,12 @@ const noEmptyGroupsRule: BloktorRuleDefinition = {
     const usedGroupNames = new Set(
       components
         .map((component) => component.component_group_name)
-        .filter((name): name is string => typeof name === "string" && name.length > 0)
+        .filter((name): name is string => typeof name === "string" && name.length > 0),
     );
     const usedGroupUuids = new Set(
       components
         .map((component) => component.component_group_uuid)
-        .filter((uuid): uuid is string => typeof uuid === "string" && uuid.length > 0)
+        .filter((uuid): uuid is string => typeof uuid === "string" && uuid.length > 0),
     );
 
     const findings: Finding[] = [];
@@ -57,7 +57,7 @@ const noEmptyGroupsRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Component group "${group.name}" has no assigned components.`,
         target: { type: "group", group: group.name },
-        suggestion: "Assign components to this group or remove it if no longer needed."
+        suggestion: "Assign components to this group or remove it if no longer needed.",
       });
     }
 
@@ -68,7 +68,7 @@ const noEmptyGroupsRule: BloktorRuleDefinition = {
       return {
         applied: false,
         description: "Finding target is not a component group.",
-        operations: []
+        operations: [],
       };
     }
 
@@ -78,11 +78,11 @@ const noEmptyGroupsRule: BloktorRuleDefinition = {
       operations: [
         {
           type: "delete-group",
-          group: finding.target.group
-        }
-      ]
+          group: finding.target.group,
+        },
+      ],
     };
-  }
+  },
 };
 
 export default noEmptyGroupsRule;

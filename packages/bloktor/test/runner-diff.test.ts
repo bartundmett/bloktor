@@ -17,9 +17,9 @@ describe("runDiff", () => {
       component("page", {
         is_root: true,
         schema: {
-          title: { type: "text", pos: 0 }
-        }
-      })
+          title: { type: "text", pos: 0 },
+        },
+      }),
     ];
 
     await writeFile(sourceFile, JSON.stringify({ components: sourceComponents }, null, 2), "utf8");
@@ -32,10 +32,10 @@ describe("runDiff", () => {
         component("page", {
           is_root: true,
           schema: {
-            title: { type: "richtext", pos: 0 }
-          }
-        })
-      ])
+            title: { type: "richtext", pos: 0 },
+          },
+        }),
+      ]),
     });
 
     expect(result.source.kind).toBe("file");
@@ -55,9 +55,9 @@ describe("runDiff", () => {
       component("page", {
         is_root: true,
         schema: {
-          title: { type: "text", pos: 0 }
-        }
-      })
+          title: { type: "text", pos: 0 },
+        },
+      }),
     ];
 
     await writeFile(cachePath, JSON.stringify({ components: sourceComponents }, null, 2), "utf8");
@@ -69,10 +69,10 @@ describe("runDiff", () => {
         component("page", {
           is_root: true,
           schema: {
-            title: { type: "richtext", pos: 0 }
-          }
-        })
-      ])
+            title: { type: "richtext", pos: 0 },
+          },
+        }),
+      ]),
     });
 
     expect(result.source.kind).toBe("file");
@@ -89,9 +89,9 @@ describe("runDiff", () => {
       component("page", {
         is_root: true,
         schema: {
-          body: { type: "richtext", pos: 0 }
-        }
-      })
+          body: { type: "richtext", pos: 0 },
+        },
+      }),
     ];
 
     const result = await runDiff({
@@ -99,7 +99,7 @@ describe("runDiff", () => {
       source: "space:777",
       spaceId: 123,
       writeCache: true,
-      apiClient: apiClient(targetComponents)
+      apiClient: apiClient(targetComponents),
     });
 
     const cachePath = resolve(cwd, ".bloktor", "snapshots", "space-123.json");
@@ -124,8 +124,8 @@ describe("runDiff", () => {
       runDiff({
         cwd,
         spaceId: 123,
-        apiClient: apiClient([])
-      })
+        apiClient: apiClient([]),
+      }),
     ).rejects.toThrow(/No cached snapshot found/i);
   });
 });
@@ -140,7 +140,7 @@ function apiClient(targetComponents: Component[]): BloktorApiClient {
         languages: [{ code: "en" }],
         defaultLanguage: "en",
         hasMultiLanguage: false,
-        plan: "enterprise"
+        plan: "enterprise",
       };
     },
     async getComponents() {
@@ -163,7 +163,7 @@ function apiClient(targetComponents: Component[]): BloktorApiClient {
     },
     async getStories() {
       return [];
-    }
+    },
   };
 }
 
@@ -179,6 +179,6 @@ function component(name: string, overrides: Partial<Component> = {}): Component 
     component_group_name: overrides.component_group_name ?? null,
     preset_ids: overrides.preset_ids ?? [],
     created_at: overrides.created_at ?? "",
-    updated_at: overrides.updated_at ?? ""
+    updated_at: overrides.updated_at ?? "",
   };
 }

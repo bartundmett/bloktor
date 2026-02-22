@@ -4,26 +4,31 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { loadConfig, mergeConfigs, normalizeConfig, parseInlineRuleOverride } from "../src/core/config.js";
+import {
+  loadConfig,
+  mergeConfigs,
+  normalizeConfig,
+  parseInlineRuleOverride,
+} from "../src/core/config.js";
 
 describe("config merge", () => {
   it("replaces rule options instead of deep-merging them", () => {
     const merged = mergeConfigs(
       {
         rules: {
-          "naming/component-convention": ["warn", { convention: "snake_case", allow: ["x"] }]
-        }
+          "naming/component-convention": ["warn", { convention: "snake_case", allow: ["x"] }],
+        },
       },
       {
         rules: {
-          "naming/component-convention": ["error", { convention: "kebab-case" }]
-        }
-      }
+          "naming/component-convention": ["error", { convention: "kebab-case" }],
+        },
+      },
     );
 
     expect(merged.rules?.["naming/component-convention"]).toEqual([
       "error",
-      { convention: "kebab-case" }
+      { convention: "kebab-case" },
     ]);
   });
 
@@ -32,24 +37,24 @@ describe("config merge", () => {
       {
         settings: {
           shopware: {
-            productComponent: "product"
-          }
-        }
+            productComponent: "product",
+          },
+        },
       },
       {
         settings: {
           shopware: {
-            categoryComponent: "category"
-          }
-        }
-      }
+            categoryComponent: "category",
+          },
+        },
+      },
     );
 
     expect(merged.settings).toEqual({
       shopware: {
         productComponent: "product",
-        categoryComponent: "category"
-      }
+        categoryComponent: "category",
+      },
     });
   });
 
@@ -64,10 +69,10 @@ describe("config merge", () => {
 
   it("parses inline rule overrides", () => {
     expect(parseInlineRuleOverride("schema/no-untyped-bloks=error")).toEqual({
-      "schema/no-untyped-bloks": "error"
+      "schema/no-untyped-bloks": "error",
     });
     expect(parseInlineRuleOverride("schema/no-untyped-bloks=2")).toEqual({
-      "schema/no-untyped-bloks": 2
+      "schema/no-untyped-bloks": 2,
     });
   });
 
@@ -78,8 +83,8 @@ describe("config merge", () => {
       space: 1,
       extends: ["recommended"],
       rules: {
-        "schema/max-fields": "off"
-      }
+        "schema/max-fields": "off",
+      },
     });
 
     const loaded = await loadConfig({ cwd });
@@ -93,7 +98,7 @@ describe("config merge", () => {
 
     await writeBloktorRc(cwd, {
       space: 1,
-      extends: ["bloktor-config-recommended"]
+      extends: ["bloktor-config-recommended"],
     });
 
     const loaded = await loadConfig({ cwd });
@@ -101,7 +106,7 @@ describe("config merge", () => {
     expect(loaded.config.rules["schema/no-untyped-bloks"]).toBe("error");
     expect(loaded.config.rules["naming/field-convention"]).toEqual([
       "warn",
-      { convention: "snake_case" }
+      { convention: "snake_case" },
     ]);
   });
 
@@ -119,15 +124,17 @@ describe("config merge", () => {
     }
   }
 };\n`,
-      "utf8"
+      "utf8",
     );
 
     await writeBloktorRc(cwd, {
       space: 1,
-      extends: ["./plugin-config.mjs"]
+      extends: ["./plugin-config.mjs"],
     });
 
-    await expect(loadConfig({ cwd })).rejects.toThrow(/Plugin imports are not supported in \.bloktorrc\.json/);
+    await expect(loadConfig({ cwd })).rejects.toThrow(
+      /Plugin imports are not supported in \.bloktorrc\.json/,
+    );
   });
 });
 

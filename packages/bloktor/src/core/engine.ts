@@ -13,7 +13,7 @@ import type {
   ResolvedRule,
   RuleCatalogEntry,
   RuleLevel,
-  RuleSetting
+  RuleSetting,
 } from "./types.js";
 
 const require = createRequire(import.meta.url);
@@ -22,7 +22,7 @@ const Ajv = require("ajv");
 const ajv = new Ajv({
   allErrors: true,
   useDefaults: true,
-  strict: false
+  strict: false,
 });
 
 export function buildRuleCatalog(config: ResolvedBloktorConfig): RuleCatalogEntry[] {
@@ -33,7 +33,7 @@ export function buildRuleCatalog(config: ResolvedBloktorConfig): RuleCatalogEntr
       id: ruleId,
       definition,
       source: "built-in",
-      pluginName: builtInPlugin.meta.name
+      pluginName: builtInPlugin.meta.name,
     });
   }
 
@@ -76,7 +76,7 @@ export function resolveActiveRules(config: ResolvedBloktorConfig): ResolvedRule[
       options: resolvedOptions,
       source: rule.source,
       pluginNamespace: rule.pluginNamespace,
-      pluginName: rule.pluginName
+      pluginName: rule.pluginName,
     });
   }
 
@@ -101,14 +101,14 @@ export async function runEngine(input: EngineRunInput): Promise<CheckRunResult> 
       options,
       api: apiClient,
       settings: config.settings,
-      compareWith: config.compareWith
+      compareWith: config.compareWith,
     });
 
     for (const finding of rawFindings) {
       const withSeverity: Finding = {
         ...finding,
         ruleId: finding.ruleId || rule.id,
-        severity: resolveFindingSeverity(finding.severity, rule.severity)
+        severity: resolveFindingSeverity(finding.severity, rule.severity),
       };
 
       if (isIgnoredFinding(withSeverity, config.ignore)) {
@@ -125,7 +125,7 @@ export async function runEngine(input: EngineRunInput): Promise<CheckRunResult> 
     space: data.space,
     findings,
     counts,
-    activeRules
+    activeRules,
   };
 
   if (input.includeDataSnapshot) {
@@ -138,20 +138,25 @@ export async function runEngine(input: EngineRunInput): Promise<CheckRunResult> 
 async function loadRequiredData(
   apiClient: EngineRunInput["apiClient"],
   spaceId: number,
-  requirements: Set<string>
+  requirements: Set<string>,
 ): Promise<EngineDataSnapshot> {
-  const [space, components, componentGroups, datasources, spaceRoles, workflows, presets, stories] = await Promise.all([
-    apiClient.getSpace(spaceId),
-    requirements.has("components") ? apiClient.getComponents(spaceId) : Promise.resolve([]),
-    requirements.has("componentGroups")
-      ? apiClient.getComponentGroups(spaceId)
-      : Promise.resolve([]),
-    requirements.has("datasources") ? apiClient.getDatasources(spaceId) : Promise.resolve(undefined),
-    requirements.has("spaceRoles") ? apiClient.getSpaceRoles(spaceId) : Promise.resolve(undefined),
-    requirements.has("workflows") ? apiClient.getWorkflows(spaceId) : Promise.resolve(undefined),
-    requirements.has("presets") ? apiClient.getPresets(spaceId) : Promise.resolve(undefined),
-    requirements.has("stories") ? apiClient.getStories(spaceId) : Promise.resolve(undefined)
-  ]);
+  const [space, components, componentGroups, datasources, spaceRoles, workflows, presets, stories] =
+    await Promise.all([
+      apiClient.getSpace(spaceId),
+      requirements.has("components") ? apiClient.getComponents(spaceId) : Promise.resolve([]),
+      requirements.has("componentGroups")
+        ? apiClient.getComponentGroups(spaceId)
+        : Promise.resolve([]),
+      requirements.has("datasources")
+        ? apiClient.getDatasources(spaceId)
+        : Promise.resolve(undefined),
+      requirements.has("spaceRoles")
+        ? apiClient.getSpaceRoles(spaceId)
+        : Promise.resolve(undefined),
+      requirements.has("workflows") ? apiClient.getWorkflows(spaceId) : Promise.resolve(undefined),
+      requirements.has("presets") ? apiClient.getPresets(spaceId) : Promise.resolve(undefined),
+      requirements.has("stories") ? apiClient.getStories(spaceId) : Promise.resolve(undefined),
+    ]);
 
   return {
     space,
@@ -161,7 +166,7 @@ async function loadRequiredData(
     spaceRoles,
     workflows,
     presets,
-    stories
+    stories,
   };
 }
 
@@ -176,7 +181,7 @@ function expandPluginRules(namespace: string, plugin: BloktorPlugin): RuleCatalo
       definition,
       source: "plugin",
       pluginNamespace: namespace,
-      pluginName: plugin.meta.name
+      pluginName: plugin.meta.name,
     });
   }
 
@@ -185,20 +190,20 @@ function expandPluginRules(namespace: string, plugin: BloktorPlugin): RuleCatalo
 
 function normalizeRuleSetting(
   setting: RuleSetting,
-  fallbackSeverity: "warn" | "error"
+  fallbackSeverity: "warn" | "error",
 ): { level: RuleLevel; options: unknown[] } {
   if (Array.isArray(setting)) {
     const [level, ...options] = setting;
 
     return {
       level: normalizeRuleLevel(level, fallbackSeverity),
-      options
+      options,
     };
   }
 
   return {
     level: normalizeRuleLevel(setting, fallbackSeverity),
-    options: []
+    options: [],
   };
 }
 
@@ -228,7 +233,7 @@ function toSeverity(level: RuleLevel): Exclude<FindingSeverity, "info"> {
 
 function resolveFindingSeverity(
   findingSeverity: FindingSeverity,
-  configured: Exclude<FindingSeverity, "info"> | null
+  configured: Exclude<FindingSeverity, "info"> | null,
 ): FindingSeverity {
   if (findingSeverity === "info") {
     return "info";
@@ -265,20 +270,20 @@ function optionsToRecord(options: unknown[]): Record<string, unknown> {
   if (isPlainObject(options[0])) {
     return {
       ...(options[0] as Record<string, unknown>),
-      __extra: options.slice(1)
+      __extra: options.slice(1),
     };
   }
 
   return {
     value: options[0],
-    values: options
+    values: options,
   };
 }
 
 function validateRuleOptions(
   ruleId: string,
   schema: ResolvedRule["definition"]["meta"]["schema"] | undefined,
-  options: unknown[]
+  options: unknown[],
 ): unknown[] {
   if (!schema || schema.length === 0) {
     return options;
@@ -289,12 +294,15 @@ function validateRuleOptions(
   const validator = ajv.compile({
     type: "array",
     items: schema,
-    additionalItems: false
+    additionalItems: false,
   });
 
   if (!validator(preparedOptions)) {
     const details = (validator.errors ?? [])
-      .map((error: { instancePath?: string; message?: string }) => `${error.instancePath || "/"} ${error.message}`)
+      .map(
+        (error: { instancePath?: string; message?: string }) =>
+          `${error.instancePath || "/"} ${error.message}`,
+      )
       .join("; ");
 
     throw new Error(`Invalid options for rule \"${ruleId}\": ${details}`);
@@ -303,7 +311,10 @@ function validateRuleOptions(
   return preparedOptions;
 }
 
-function withSchemaDefaultCandidates(options: unknown[], schema: ResolvedRule["definition"]["meta"]["schema"]): unknown[] {
+function withSchemaDefaultCandidates(
+  options: unknown[],
+  schema: ResolvedRule["definition"]["meta"]["schema"],
+): unknown[] {
   const prepared = options.slice();
 
   if (prepared.length > 0) {
@@ -367,9 +378,9 @@ function isIgnoredFinding(finding: Finding, patterns: string[]): boolean {
     candidates.some((candidate) =>
       minimatch(candidate, pattern, {
         dot: true,
-        nocase: false
-      })
-    )
+        nocase: false,
+      }),
+    ),
   );
 }
 
@@ -394,7 +405,7 @@ function countFindings(findings: Finding[]): Record<FindingSeverity, number> {
   const counts: Record<FindingSeverity, number> = {
     error: 0,
     warn: 0,
-    info: 0
+    info: 0,
   };
 
   for (const finding of findings) {

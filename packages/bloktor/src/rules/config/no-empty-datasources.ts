@@ -11,7 +11,7 @@ const noEmptyDatasourcesRule: BloktorRuleDefinition = {
     fixable: "confirm",
     docs: {
       description:
-        "Datasources without entries often indicate incomplete setup and produce broken editor choices."
+        "Datasources without entries often indicate incomplete setup and produce broken editor choices.",
     },
     schema: [
       {
@@ -20,12 +20,12 @@ const noEmptyDatasourcesRule: BloktorRuleDefinition = {
           ignoreDatasources: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["datasources"],
   async check({ datasources, options }) {
@@ -46,12 +46,12 @@ const noEmptyDatasourcesRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Datasource \"${datasource.name}\" has no entries.`,
         target: { type: "datasource", datasource: datasource.name },
-        suggestion: "Add entries or remove the datasource if it is no longer used."
+        suggestion: "Add entries or remove the datasource if it is no longer used.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default noEmptyDatasourcesRule;

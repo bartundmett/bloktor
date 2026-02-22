@@ -1,5 +1,9 @@
 import type { BloktorRuleDefinition } from "../../core/types.js";
-import { buildComponentGraph, computeDeepestNestingDepth, toStringArray } from "../utils/storyblok.js";
+import {
+  buildComponentGraph,
+  computeDeepestNestingDepth,
+  toStringArray,
+} from "../utils/storyblok.js";
 
 const RULE_ID = "hierarchy/max-nesting-depth";
 
@@ -10,7 +14,7 @@ const maxNestingDepthRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "Controls hierarchy complexity by limiting maximum depth of nested bloks references."
+        "Controls hierarchy complexity by limiting maximum depth of nested bloks references.",
     },
     schema: [
       {
@@ -20,17 +24,17 @@ const maxNestingDepthRule: BloktorRuleDefinition = {
             type: "number",
             minimum: 1,
             maximum: 50,
-            default: 4
+            default: 4,
           },
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -44,7 +48,9 @@ const maxNestingDepthRule: BloktorRuleDefinition = {
     }
 
     const graph = buildComponentGraph(filteredComponents);
-    const roots = filteredComponents.filter((component) => component.is_root).map((component) => component.name);
+    const roots = filteredComponents
+      .filter((component) => component.is_root)
+      .map((component) => component.name);
 
     const deepest = computeDeepestNestingDepth(graph, roots);
 
@@ -58,10 +64,10 @@ const maxNestingDepthRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Maximum nesting depth is ${deepest}, exceeding configured limit ${max}.`,
         target: { type: "space" },
-        suggestion: "Flatten nested structures or split deep branches into separate components."
-      }
+        suggestion: "Flatten nested structures or split deep branches into separate components.",
+      },
     ];
-  }
+  },
 };
 
 export default maxNestingDepthRule;

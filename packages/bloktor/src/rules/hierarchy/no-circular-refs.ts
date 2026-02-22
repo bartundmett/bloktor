@@ -10,8 +10,8 @@ const noCircularRefsRule: BloktorRuleDefinition = {
     defaultSeverity: "error",
     docs: {
       description:
-        "Finds component reference cycles that can break editor UX and frontend assumptions."
-    }
+        "Finds component reference cycles that can break editor UX and frontend assumptions.",
+    },
   },
   requires: ["components"],
   async check({ components }) {
@@ -23,11 +23,11 @@ const noCircularRefsRule: BloktorRuleDefinition = {
       severity: "error",
       message: `Circular component reference detected: ${cycle.join(" -> ")}.`,
       target: { type: "component", component: cycle[0] ?? "unknown" },
-      suggestion: "Remove at least one reference in the cycle to restore an acyclic hierarchy."
+      suggestion: "Remove at least one reference in the cycle to restore an acyclic hierarchy.",
     }));
 
     return findings;
-  }
+  },
 };
 
 export default noCircularRefsRule;

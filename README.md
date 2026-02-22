@@ -129,7 +129,7 @@ console.log(result.summary);
 ```
 
 Output contracts are versioned via `outputSchema` and `outputSchemaVersion`.
-See `CONTRACTS.md` for compatibility policy and schema changelog.
+See `docs/CONTRACTS.md` for compatibility policy and schema changelog.
 
 ## Extension Development
 
@@ -170,8 +170,9 @@ export default defineConfig({
 - [Configuration](docs/configuration.md)
 - [Extensions](docs/extensions.md)
 - [Workflows](docs/workflows.md)
-- [Plugin Architecture Deep Dive](PLUGINS.md)
-- [Output Contracts](CONTRACTS.md)
+- [Output Contracts](docs/CONTRACTS.md)
+- [Release Process](docs/RELEASING.md)
+- [Concept Docs (Internal)](concept/)
 
 ## Monorepo
 
@@ -192,4 +193,4 @@ npm test
 npm run typecheck
 ```
 
-Release and action runbooks: `RELEASING.md`.
+Release and action runbooks: `docs/RELEASING.md`.

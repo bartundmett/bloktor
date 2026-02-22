@@ -9,8 +9,8 @@ const requireRootRule: BloktorRuleDefinition = {
     defaultSeverity: "error",
     docs: {
       description:
-        "Ensures a space has at least one root component so stories can start from a valid entry schema."
-    }
+        "Ensures a space has at least one root component so stories can start from a valid entry schema.",
+    },
   },
   requires: ["components"],
   async check({ components }) {
@@ -26,10 +26,10 @@ const requireRootRule: BloktorRuleDefinition = {
         severity: "error",
         message: "No root component found in this space.",
         target: { type: "space" },
-        suggestion: "Mark at least one component as root (is_root=true)."
-      }
+        suggestion: "Mark at least one component as root (is_root=true).",
+      },
     ];
-  }
+  },
 };
 
 export default requireRootRule;

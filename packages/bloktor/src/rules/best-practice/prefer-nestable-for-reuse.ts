@@ -10,7 +10,7 @@ const preferNestableForReuseRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "Components referenced from multiple parents are often better modeled as explicit nestables."
+        "Components referenced from multiple parents are often better modeled as explicit nestables.",
     },
     schema: [
       {
@@ -20,17 +20,17 @@ const preferNestableForReuseRule: BloktorRuleDefinition = {
             type: "number",
             minimum: 2,
             maximum: 50,
-            default: 2
+            default: 2,
           },
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -68,12 +68,12 @@ const preferNestableForReuseRule: BloktorRuleDefinition = {
         severity: "info",
         message: `Component "${component.name}" is reused ${references} times but is not marked nestable.`,
         target: { type: "component", component: component.name },
-        suggestion: "Consider enabling is_nestable for reusable components."
+        suggestion: "Consider enabling is_nestable for reusable components.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default preferNestableForReuseRule;

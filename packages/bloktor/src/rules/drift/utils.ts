@@ -2,7 +2,7 @@ import type {
   DiffClassification,
   FindingSeverity,
   RuleContext,
-  SpaceReference
+  SpaceReference,
 } from "../../core/types.js";
 
 export interface DriftTarget {
@@ -25,7 +25,7 @@ export type DriftTargetResolution =
 
 export function resolveDriftTarget(
   compareWith: RuleContext["compareWith"],
-  options: Record<string, unknown>
+  options: Record<string, unknown>,
 ): DriftTargetResolution {
   const explicitSpace = asPositiveInteger(options.space);
   if (explicitSpace) {
@@ -33,8 +33,8 @@ export function resolveDriftTarget(
       kind: "target",
       target: {
         label: `space:${explicitSpace}`,
-        reference: { space: explicitSpace }
-      }
+        reference: { space: explicitSpace },
+      },
     };
   }
 
@@ -44,7 +44,7 @@ export function resolveDriftTarget(
     if (!target) {
       return {
         kind: "error",
-        message: `Unknown compareWith target "${requestedAlias}". Add it to config.compareWith or pass options.space.`
+        message: `Unknown compareWith target "${requestedAlias}". Add it to config.compareWith or pass options.space.`,
       };
     }
 
@@ -52,8 +52,8 @@ export function resolveDriftTarget(
       kind: "target",
       target: {
         label: requestedAlias,
-        reference: target
-      }
+        reference: target,
+      },
     };
   }
 
@@ -68,8 +68,8 @@ export function resolveDriftTarget(
       kind: "target",
       target: {
         label: production[0],
-        reference: production[1]
-      }
+        reference: production[1],
+      },
     };
   }
 
@@ -78,14 +78,12 @@ export function resolveDriftTarget(
     kind: "target",
     target: {
       label: alias,
-      reference
-    }
+      reference,
+    },
   };
 }
 
-export function severityFromClassification(
-  classification: DiffClassification
-): FindingSeverity {
+export function severityFromClassification(classification: DiffClassification): FindingSeverity {
   switch (classification) {
     case "breaking":
       return "error";

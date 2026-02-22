@@ -9,7 +9,7 @@ import type {
   Datasource,
   RuleContext,
   SpaceRole,
-  Workflow
+  Workflow,
 } from "../src/core/types.js";
 import crossSpaceComponentsRule from "../src/rules/drift/cross-space-components.js";
 import crossSpaceDatasourcesRule from "../src/rules/drift/cross-space-datasources.js";
@@ -27,14 +27,14 @@ describe("drift rules", () => {
           component("page", {
             is_root: true,
             schema: {
-              title: { type: "richtext", pos: 0 }
-            }
-          })
+              title: { type: "richtext", pos: 0 },
+            },
+          }),
         ],
         compareWith: {
           production: {
-            space: 2
-          }
+            space: 2,
+          },
         },
         apiOverrides: {
           async getComponents(spaceId: number) {
@@ -43,16 +43,16 @@ describe("drift rules", () => {
                 component("page", {
                   is_root: true,
                   schema: {
-                    title: { type: "text", pos: 0 }
-                  }
-                })
+                    title: { type: "text", pos: 0 },
+                  },
+                }),
               ];
             }
 
             return [];
-          }
-        }
-      })
+          },
+        },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -64,8 +64,8 @@ describe("drift rules", () => {
   it("skips cross-space drift checks when no target is configured", async () => {
     const findings = await crossSpaceComponentsRule.check(
       context({
-        components: [component("page", { is_root: true })]
-      })
+        components: [component("page", { is_root: true })],
+      }),
     );
 
     expect(findings).toHaveLength(0);
@@ -76,9 +76,9 @@ describe("drift rules", () => {
       context({
         components: [component("page", { is_root: true })],
         options: {
-          target: "staging"
-        }
-      })
+          target: "staging",
+        },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -91,13 +91,13 @@ describe("drift rules", () => {
         datasources: [
           datasource("labels", {
             dimensions: ["en"],
-            entries: [{ id: 2, name: "Buy", value: "buy" }]
-          })
+            entries: [{ id: 2, name: "Buy", value: "buy" }],
+          }),
         ],
         compareWith: {
           production: {
-            space: 2
-          }
+            space: 2,
+          },
         },
         apiOverrides: {
           async getDatasources(spaceId: number) {
@@ -107,21 +107,23 @@ describe("drift rules", () => {
                   dimensions: ["en", "de"],
                   entries: [
                     { id: 1, name: "Buy", value: "buy" },
-                    { id: 3, name: "Sale", value: "sale" }
-                  ]
-                })
+                    { id: 3, name: "Sale", value: "sale" },
+                  ],
+                }),
               ];
             }
 
             return [];
-          }
-        }
-      })
+          },
+        },
+      }),
     );
 
     expect(findings.length).toBeGreaterThanOrEqual(2);
     expect(findings.some((finding) => /dimensions differ/i.test(finding.message))).toBe(true);
-    expect(findings.some((finding) => /missing 1 reference entries/i.test(finding.message))).toBe(true);
+    expect(findings.some((finding) => /missing 1 reference entries/i.test(finding.message))).toBe(
+      true,
+    );
   });
 
   it("detects role permission drift", async () => {
@@ -132,14 +134,14 @@ describe("drift rules", () => {
             id: 1,
             name: "Editor",
             permissions: {
-              publish: false
-            }
-          }
+              publish: false,
+            },
+          },
         ],
         compareWith: {
           production: {
-            space: 2
-          }
+            space: 2,
+          },
         },
         apiOverrides: {
           async getSpaceRoles(spaceId: number) {
@@ -149,16 +151,16 @@ describe("drift rules", () => {
                   id: 1,
                   name: "Editor",
                   permissions: {
-                    publish: true
-                  }
-                }
+                    publish: true,
+                  },
+                },
               ];
             }
 
             return [];
-          }
-        }
-      })
+          },
+        },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -172,13 +174,13 @@ describe("drift rules", () => {
           {
             id: 1,
             name: "Editorial",
-            content_types: ["page"]
-          }
+            content_types: ["page"],
+          },
         ],
         compareWith: {
           production: {
-            space: 2
-          }
+            space: 2,
+          },
         },
         apiOverrides: {
           async getWorkflows(spaceId: number) {
@@ -187,15 +189,15 @@ describe("drift rules", () => {
                 {
                   id: 1,
                   name: "Editorial",
-                  content_types: ["page", "article"]
-                }
+                  content_types: ["page", "article"],
+                },
               ];
             }
 
             return [];
-          }
-        }
-      })
+          },
+        },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -214,15 +216,15 @@ describe("drift rules", () => {
             component("page", {
               is_root: true,
               schema: {
-                title: { type: "text", pos: 0 }
-              }
-            })
-          ]
+                title: { type: "text", pos: 0 },
+              },
+            }),
+          ],
         },
         null,
-        2
+        2,
       ),
-      "utf8"
+      "utf8",
     );
 
     const previousCwd = process.cwd();
@@ -235,14 +237,14 @@ describe("drift rules", () => {
             component("page", {
               is_root: true,
               schema: {
-                title: { type: "richtext", pos: 0 }
-              }
-            })
+                title: { type: "richtext", pos: 0 },
+              },
+            }),
           ],
           options: {
-            source: "schema.json"
-          }
-        })
+            source: "schema.json",
+          },
+        }),
       );
 
       expect(findings).toHaveLength(1);
@@ -266,15 +268,15 @@ describe("drift rules", () => {
             component("page", {
               is_root: true,
               schema: {
-                title: { type: "text", pos: 0 }
-              }
-            })
-          ]
+                title: { type: "text", pos: 0 },
+              },
+            }),
+          ],
         },
         null,
-        2
+        2,
       ),
-      "utf8"
+      "utf8",
     );
 
     const previousCwd = process.cwd();
@@ -287,11 +289,11 @@ describe("drift rules", () => {
             component("page", {
               is_root: true,
               schema: {
-                title: { type: "richtext", pos: 0 }
-              }
-            })
-          ]
-        })
+                title: { type: "richtext", pos: 0 },
+              },
+            }),
+          ],
+        }),
       );
 
       expect(findings).toHaveLength(1);
@@ -313,7 +315,7 @@ describe("drift rules", () => {
         component: "page";
       }
       `,
-      "utf8"
+      "utf8",
     );
 
     const previousCwd = process.cwd();
@@ -322,14 +324,11 @@ describe("drift rules", () => {
     try {
       const findings = await typesSchemaSyncRule.check(
         context({
-          components: [
-            component("page", { is_root: true }),
-            component("teaser")
-          ],
+          components: [component("page", { is_root: true }), component("teaser")],
           options: {
-            path: "types.d.ts"
-          }
-        })
+            path: "types.d.ts",
+          },
+        }),
       );
 
       expect(findings).toHaveLength(1);
@@ -351,15 +350,15 @@ describe("drift rules", () => {
             component("page", {
               is_root: true,
               schema: {
-                title: { type: "text", pos: 0 }
-              }
-            })
-          ]
+                title: { type: "text", pos: 0 },
+              },
+            }),
+          ],
         },
         null,
-        2
+        2,
       ),
-      "utf8"
+      "utf8",
     );
 
     const previousCwd = process.cwd();
@@ -372,15 +371,15 @@ describe("drift rules", () => {
             component("page", {
               is_root: true,
               schema: {
-                title: { type: "richtext", pos: 0 }
-              }
-            })
+                title: { type: "richtext", pos: 0 },
+              },
+            }),
           ],
           options: {
             source: "schema.json",
-            migrationsDir: "migrations"
-          }
-        })
+            migrationsDir: "migrations",
+          },
+        }),
       );
 
       expect(findingsWithoutMigration).toHaveLength(1);
@@ -395,15 +394,15 @@ describe("drift rules", () => {
             component("page", {
               is_root: true,
               schema: {
-                title: { type: "richtext", pos: 0 }
-              }
-            })
+                title: { type: "richtext", pos: 0 },
+              },
+            }),
           ],
           options: {
             source: "schema.json",
-            migrationsDir: "migrations"
-          }
-        })
+            migrationsDir: "migrations",
+          },
+        }),
       );
 
       expect(findingsWithMigration).toHaveLength(0);
@@ -425,15 +424,15 @@ describe("drift rules", () => {
             component("page", {
               is_root: true,
               schema: {
-                title: { type: "text", pos: 0 }
-              }
-            })
-          ]
+                title: { type: "text", pos: 0 },
+              },
+            }),
+          ],
         },
         null,
-        2
+        2,
       ),
-      "utf8"
+      "utf8",
     );
 
     const previousCwd = process.cwd();
@@ -446,11 +445,11 @@ describe("drift rules", () => {
             component("page", {
               is_root: true,
               schema: {
-                title: { type: "richtext", pos: 0 }
-              }
-            })
-          ]
-        })
+                title: { type: "richtext", pos: 0 },
+              },
+            }),
+          ],
+        }),
       );
 
       expect(findings).toHaveLength(1);
@@ -479,7 +478,7 @@ function context(input: {
       languages: [{ code: "en" }],
       defaultLanguage: "en",
       hasMultiLanguage: false,
-      plan: "enterprise"
+      plan: "enterprise",
     },
     components: input.components ?? [],
     componentGroups: [],
@@ -489,7 +488,7 @@ function context(input: {
     options: input.options ?? {},
     api: apiClient(input.apiOverrides),
     settings: {},
-    compareWith: input.compareWith ?? {}
+    compareWith: input.compareWith ?? {},
   };
 }
 
@@ -503,7 +502,7 @@ function apiClient(overrides: Partial<BloktorApiClient> | undefined): BloktorApi
         languages: [{ code: "en" }],
         defaultLanguage: "en",
         hasMultiLanguage: false,
-        plan: "enterprise"
+        plan: "enterprise",
       };
     },
     async getComponents(spaceId: number) {
@@ -554,7 +553,7 @@ function apiClient(overrides: Partial<BloktorApiClient> | undefined): BloktorApi
       }
 
       return [];
-    }
+    },
   };
 }
 
@@ -570,7 +569,7 @@ function component(name: string, overrides: Partial<Component> = {}): Component 
     component_group_name: overrides.component_group_name ?? null,
     preset_ids: overrides.preset_ids ?? [],
     created_at: overrides.created_at ?? "",
-    updated_at: overrides.updated_at ?? ""
+    updated_at: overrides.updated_at ?? "",
   };
 }
 
@@ -580,6 +579,6 @@ function datasource(slug: string, overrides: Partial<Datasource> = {}): Datasour
     name: overrides.name ?? slug,
     slug,
     dimensions: overrides.dimensions ?? [],
-    entries: overrides.entries ?? []
+    entries: overrides.entries ?? [],
   };
 }

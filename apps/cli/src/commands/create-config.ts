@@ -12,10 +12,12 @@ export interface CreateConfigCommandOptions {
   force?: boolean;
 }
 
-export async function handleCreateConfigCommand(options: CreateConfigCommandOptions): Promise<void> {
+export async function handleCreateConfigCommand(
+  options: CreateConfigCommandOptions,
+): Promise<void> {
   if (!options.name) {
     throw new Error(
-      "--name is required. Example: --name bloktor-config-acme or --name @scope/bloktor-config-acme"
+      "--name is required. Example: --name bloktor-config-acme or --name @scope/bloktor-config-acme",
     );
   }
 
@@ -29,13 +31,15 @@ export async function handleCreateConfigCommand(options: CreateConfigCommandOpti
     resolve(outDir, "package.json"),
     resolve(outDir, "README.md"),
     resolve(outDir, "index.js"),
-    resolve(outDir, "index.d.ts")
+    resolve(outDir, "index.d.ts"),
   ];
 
   if (!options.force) {
     const existing = files.find((filePath) => existsSync(filePath));
     if (existing) {
-      throw new Error(`Refusing to overwrite existing file: ${existing}. Use --force to overwrite.`);
+      throw new Error(
+        `Refusing to overwrite existing file: ${existing}. Use --force to overwrite.`,
+      );
     }
   }
 
@@ -45,11 +49,11 @@ export async function handleCreateConfigCommand(options: CreateConfigCommandOpti
     writeFile(
       resolve(outDir, "package.json"),
       renderPackageJson(parsedName.packageName, parsedName.profileName, basePackage),
-      "utf8"
+      "utf8",
     ),
     writeFile(resolve(outDir, "README.md"), renderReadme(parsedName.packageName, preset), "utf8"),
     writeFile(resolve(outDir, "index.js"), renderIndexTemplate(basePackage, baseImport), "utf8"),
-    writeFile(resolve(outDir, "index.d.ts"), renderTypeDefinitions(), "utf8")
+    writeFile(resolve(outDir, "index.d.ts"), renderTypeDefinitions(), "utf8"),
   ]);
 
   console.log(`Created config scaffold in ${outDir}`);
@@ -74,7 +78,7 @@ function parseConfigPackageName(input: string): ParsedConfigPackageName {
 
   if (!PACKAGE_NAME_PATTERN.test(packageName)) {
     throw new Error(
-      "Invalid config package name. Use lowercase npm package syntax, e.g. bloktor-config-acme."
+      "Invalid config package name. Use lowercase npm package syntax, e.g. bloktor-config-acme.",
     );
   }
 
@@ -85,21 +89,21 @@ function parseConfigPackageName(input: string): ParsedConfigPackageName {
 
   if (!unscoped.startsWith(CONFIG_PACKAGE_PREFIX)) {
     throw new Error(
-      `Package name must start with "${CONFIG_PACKAGE_PREFIX}" (or "@scope/${CONFIG_PACKAGE_PREFIX}...").`
+      `Package name must start with "${CONFIG_PACKAGE_PREFIX}" (or "@scope/${CONFIG_PACKAGE_PREFIX}...").`,
     );
   }
 
   const profileName = unscoped.slice(CONFIG_PACKAGE_PREFIX.length);
   if (!profileName || !/^[a-z0-9-]+$/.test(profileName)) {
     throw new Error(
-      `Package suffix after "${CONFIG_PACKAGE_PREFIX}" must use lowercase letters, numbers, and dashes.`
+      `Package suffix after "${CONFIG_PACKAGE_PREFIX}" must use lowercase letters, numbers, and dashes.`,
     );
   }
 
   return {
     packageName,
     defaultDirectory: unscoped,
-    profileName
+    profileName,
   };
 }
 
@@ -123,16 +127,16 @@ function renderPackageJson(packageName: string, profileName: string, basePackage
     type: "module",
     main: "index.js",
     exports: {
-      ".": "./index.js"
+      ".": "./index.js",
     },
     files: ["index.js", "index.d.ts", "README.md"],
     keywords: ["bloktor", "bloktorconfig", profileName],
     peerDependencies: {
-      bloktor: ">=0.1.0"
+      bloktor: ">=0.1.0",
     },
     dependencies: {
-      [basePackage]: "^0.1.0"
-    }
+      [basePackage]: "^0.1.0",
+    },
   };
 
   return `${JSON.stringify(content, null, 2)}\n`;

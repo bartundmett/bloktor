@@ -10,7 +10,7 @@ const noRedundantFieldsRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "Highlights widespread field duplication that may indicate missing shared abstractions."
+        "Highlights widespread field duplication that may indicate missing shared abstractions.",
     },
     schema: [
       {
@@ -20,22 +20,22 @@ const noRedundantFieldsRule: BloktorRuleDefinition = {
             type: "number",
             minimum: 2,
             maximum: 100,
-            default: 3
+            default: 3,
           },
           ignoreFields: {
             type: "array",
             items: { type: "string" },
-            default: []
+            default: [],
           },
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -79,12 +79,12 @@ const noRedundantFieldsRule: BloktorRuleDefinition = {
         message: `Field key \"${fieldName}\" is duplicated in ${sorted.length} components: ${sorted.join(", ")}.`,
         target: { type: "space" },
         suggestion:
-          "Review whether these fields should be extracted into a shared component or documented as an intentional pattern."
+          "Review whether these fields should be extracted into a shared component or documented as an intentional pattern.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default noRedundantFieldsRule;

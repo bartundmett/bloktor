@@ -12,8 +12,7 @@ const noUnconstrainedAssetsRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     fixable: "confirm",
     docs: {
-      description:
-        "Asset fields should define restrictions to avoid incompatible media uploads."
+      description: "Asset fields should define restrictions to avoid incompatible media uploads.",
     },
     schema: [
       {
@@ -22,12 +21,12 @@ const noUnconstrainedAssetsRule: BloktorRuleDefinition = {
           ignoreFields: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -47,7 +46,8 @@ const noUnconstrainedAssetsRule: BloktorRuleDefinition = {
         }
 
         const hasFileTypeRestrictions = (field.filetypes ?? []).length > 0;
-        const hasSourceRestrictions = typeof field.restrict_type === "string" && field.restrict_type.length > 0;
+        const hasSourceRestrictions =
+          typeof field.restrict_type === "string" && field.restrict_type.length > 0;
 
         if (hasFileTypeRestrictions || hasSourceRestrictions) {
           continue;
@@ -58,13 +58,13 @@ const noUnconstrainedAssetsRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Asset field \"${fieldPath}\" has no upload restrictions.`,
           target: { type: "field", component: component.name, field: fieldName },
-          suggestion: "Set filetypes and/or restrict_type to constrain accepted assets."
+          suggestion: "Set filetypes and/or restrict_type to constrain accepted assets.",
         });
       }
     }
 
     return findings;
-  }
+  },
 };
 
 export default noUnconstrainedAssetsRule;
@@ -73,7 +73,7 @@ function matchesAny(value: string, patterns: string[]): boolean {
   return patterns.some((pattern) =>
     minimatch(value, pattern, {
       dot: true,
-      nocase: false
-    })
+      nocase: false,
+    }),
   );
 }

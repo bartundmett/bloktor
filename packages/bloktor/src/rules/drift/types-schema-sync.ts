@@ -11,19 +11,18 @@ const typesSchemaSyncRule: BloktorRuleDefinition = {
     category: "drift",
     defaultSeverity: "error",
     docs: {
-      description:
-        "Checks whether all current components appear in the generated type artifacts."
+      description: "Checks whether all current components appear in the generated type artifacts.",
     },
     schema: [
       {
         type: "object",
         properties: {
           path: { type: "string" },
-          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 }
+          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options, settings }) {
@@ -44,8 +43,8 @@ const typesSchemaSyncRule: BloktorRuleDefinition = {
           severity: "error",
           message: `Unable to read TypeScript types file at ${path}: ${toErrorMessage(error)}`,
           target: { type: "space" },
-          suggestion: "Generate types or configure the correct path for this rule."
-        }
+          suggestion: "Generate types or configure the correct path for this rule.",
+        },
       ];
     }
 
@@ -61,7 +60,7 @@ const typesSchemaSyncRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Component "${component.name}" is missing from types file ${path}.`,
         target: { type: "component", component: component.name },
-        suggestion: "Regenerate TypeScript component types."
+        suggestion: "Regenerate TypeScript component types.",
       });
 
       if (findings.length >= maxFindings) {
@@ -70,14 +69,14 @@ const typesSchemaSyncRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Type drift output capped at ${maxFindings} findings.`,
           target: { type: "space" },
-          suggestion: "Increase maxFindings in rule options to inspect full drift output."
+          suggestion: "Increase maxFindings in rule options to inspect full drift output.",
         });
         break;
       }
     }
 
     return findings;
-  }
+  },
 };
 
 export default typesSchemaSyncRule;
@@ -89,7 +88,7 @@ function hasTypeHint(source: string, componentName: string): boolean {
     `'${componentName}'`,
     `interface ${pascalName}`,
     `type ${pascalName}`,
-    `Storyblok${pascalName}`
+    `Storyblok${pascalName}`,
   ];
 
   return candidates.some((candidate) => source.includes(candidate));
@@ -107,7 +106,7 @@ function toPascalCase(value: string): string {
 
 function resolveTypesPath(
   options: Record<string, unknown>,
-  settings: Record<string, unknown>
+  settings: Record<string, unknown>,
 ): string | null {
   const optionPath = asString(options.path);
   if (optionPath) {

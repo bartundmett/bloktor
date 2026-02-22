@@ -4,7 +4,7 @@ export function classifyFieldEvolution(
   component: string,
   field: string,
   sourceField: FieldDefinition,
-  targetField: FieldDefinition
+  targetField: FieldDefinition,
 ): SchemaDiffChange[] {
   const changes: SchemaDiffChange[] = [];
 
@@ -16,7 +16,7 @@ export function classifyFieldEvolution(
       field,
       from: sourceField.type,
       to: targetField.type,
-      message: `Field \"${component}.${field}\" changed type from \"${sourceField.type}\" to \"${targetField.type}\".`
+      message: `Field \"${component}.${field}\" changed type from \"${sourceField.type}\" to \"${targetField.type}\".`,
     });
   }
 
@@ -28,7 +28,7 @@ export function classifyFieldEvolution(
       field,
       from: false,
       to: true,
-      message: `Field \"${component}.${field}\" is now required.`
+      message: `Field \"${component}.${field}\" is now required.`,
     });
   }
 
@@ -44,7 +44,7 @@ export function classifyFieldEvolution(
         field,
         from: sourceWhitelist,
         to: targetWhitelist,
-        message: `Field \"${component}.${field}\" has a more restrictive component whitelist.`
+        message: `Field \"${component}.${field}\" has a more restrictive component whitelist.`,
       });
     }
   }
@@ -57,7 +57,7 @@ export function classifyFieldEvolution(
       field,
       from: sourceField.description ?? "",
       to: targetField.description ?? "",
-      message: `Field \"${component}.${field}\" description changed.`
+      message: `Field \"${component}.${field}\" description changed.`,
     });
   }
 
@@ -69,7 +69,7 @@ export function classifyFieldEvolution(
       field,
       from: sourceField.display_name ?? "",
       to: targetField.display_name ?? "",
-      message: `Field \"${component}.${field}\" display name changed.`
+      message: `Field \"${component}.${field}\" display name changed.`,
     });
   }
 
@@ -81,7 +81,7 @@ export function classifyFieldEvolution(
       field,
       from: sourceField.pos,
       to: targetField.pos,
-      message: `Field \"${component}.${field}\" position changed.`
+      message: `Field \"${component}.${field}\" position changed.`,
     });
   }
 

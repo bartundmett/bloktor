@@ -12,22 +12,22 @@ describe("diagnose API", () => {
   it("calculates deterministic health score labels", () => {
     expect(calculateHealthScore({ error: 0, warn: 0, info: 0 })).toEqual({
       score: 100,
-      label: "Excellent"
+      label: "Excellent",
     });
 
     expect(calculateHealthScore({ error: 0, warn: 2, info: 0 })).toEqual({
       score: 84,
-      label: "Good"
+      label: "Good",
     });
 
     expect(calculateHealthScore({ error: 1, warn: 2, info: 0 })).toEqual({
       score: 64,
-      label: "Needs work"
+      label: "Needs work",
     });
 
     expect(calculateHealthScore({ error: 3, warn: 2, info: 1 })).toEqual({
       score: 22,
-      label: "Critical"
+      label: "Critical",
     });
   });
 
@@ -36,15 +36,15 @@ describe("diagnose API", () => {
     await writeBloktorRc(cwd, {
       space: 1,
       rules: {
-        "naming/require-display-name": "warn"
-      }
+        "naming/require-display-name": "warn",
+      },
     });
 
     const components = [component("page", { is_root: true, display_name: "" })];
 
     const result = await diagnose({
       cwd,
-      apiClient: createApiClient(components)
+      apiClient: createApiClient(components),
     });
 
     expect(result.outputSchema).toBe(DIAGNOSE_REPORT_OUTPUT_SCHEMA);
@@ -56,7 +56,7 @@ describe("diagnose API", () => {
       warnings: 1,
       info: 0,
       total: 1,
-      activeRules: 1
+      activeRules: 1,
     });
     expect(result.findings).toHaveLength(1);
     expect(result.activeRuleIds).toEqual(["naming/require-display-name"]);
@@ -73,14 +73,14 @@ describe("diagnose API", () => {
     await writeBloktorRc(cwd, {
       space: 1,
       rules: {
-        "naming/require-display-name": "warn"
-      }
+        "naming/require-display-name": "warn",
+      },
     });
 
     const result = await diagnose({
       cwd,
       failOn: "warning",
-      apiClient: createApiClient([component("page", { is_root: true, display_name: "" })])
+      apiClient: createApiClient([component("page", { is_root: true, display_name: "" })]),
     });
 
     expect(result.failOn).toBe("warning");
@@ -105,7 +105,7 @@ function createApiClient(components: Component[]): BloktorApiClient {
         languages: [{ code: "en" }],
         defaultLanguage: "en",
         hasMultiLanguage: false,
-        plan: "enterprise"
+        plan: "enterprise",
       };
     },
     async getComponents() {
@@ -128,7 +128,7 @@ function createApiClient(components: Component[]): BloktorApiClient {
     },
     async getStories() {
       return [];
-    }
+    },
   };
 }
 
@@ -144,7 +144,7 @@ function component(name: string, overrides: Partial<Component> = {}): Component 
     component_group_name: overrides.component_group_name ?? null,
     preset_ids: overrides.preset_ids ?? [],
     created_at: overrides.created_at ?? "",
-    updated_at: overrides.updated_at ?? ""
+    updated_at: overrides.updated_at ?? "",
   };
 }
 

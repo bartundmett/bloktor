@@ -11,7 +11,7 @@ const noIsolatedNestablesRule: BloktorRuleDefinition = {
     fixable: "confirm",
     docs: {
       description:
-        "Flags nestable components that cannot be inserted because no parent references them."
+        "Flags nestable components that cannot be inserted because no parent references them.",
     },
     schema: [
       {
@@ -20,12 +20,12 @@ const noIsolatedNestablesRule: BloktorRuleDefinition = {
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -52,12 +52,12 @@ const noIsolatedNestablesRule: BloktorRuleDefinition = {
         severity: "error",
         message: `Nestable component \"${component.name}\" is not referenced by any parent component.`,
         target: { type: "component", component: component.name },
-        suggestion: "Reference it from a bloks whitelist or remove its nestable status."
+        suggestion: "Reference it from a bloks whitelist or remove its nestable status.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default noIsolatedNestablesRule;

@@ -19,7 +19,7 @@ afterEach(async () => {
   await Promise.all(
     tempDirs.map(async (dir) => {
       await rm(dir, { recursive: true, force: true });
-    })
+    }),
   );
   tempDirs.length = 0;
 });
@@ -29,6 +29,8 @@ describe("cli process smoke", () => {
     const result = await runCli(["--help"]);
 
     expect(result.code).toBe(0);
+    expect(result.stdout).toContain("Check a space against configured rules.");
+    expect(result.stdout).not.toContain("Prueft Space Setup");
     expect(result.stdout).toContain("create-plugin");
     expect(result.stdout).toContain("create-config");
   });
@@ -46,7 +48,7 @@ describe("cli process smoke", () => {
       "--rule-name",
       "require-page",
       "--out-dir",
-      outDir
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -72,7 +74,7 @@ describe("cli process smoke", () => {
       "--preset",
       "strict",
       "--out-dir",
-      outDir
+      outDir,
     ]);
 
     expect(result.code).toBe(0);
@@ -87,11 +89,7 @@ describe("cli process smoke", () => {
   });
 
   it("returns non-zero and prints error for invalid create-plugin package", async () => {
-    const result = await runCli([
-      "create-plugin",
-      "--name",
-      "invalid-package-name"
-    ]);
+    const result = await runCli(["create-plugin", "--name", "invalid-package-name"]);
 
     expect(result.code).toBe(2);
     expect(result.stderr).toContain("bloktor failed:");
@@ -123,9 +121,9 @@ async function runCli(args: string[]): Promise<CliResult> {
       cwd: cliRoot,
       env: {
         ...process.env,
-        FORCE_COLOR: "0"
+        FORCE_COLOR: "0",
       },
-      stdio: ["ignore", "pipe", "pipe"]
+      stdio: ["ignore", "pipe", "pipe"],
     });
 
     let stdout = "";

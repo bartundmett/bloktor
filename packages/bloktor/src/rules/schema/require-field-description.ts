@@ -10,7 +10,7 @@ const requireFieldDescriptionRule: BloktorRuleDefinition = {
     fixable: "safe",
     docs: {
       description:
-        "Ensures editors get enough context by requiring field descriptions for component fields."
+        "Ensures editors get enough context by requiring field descriptions for component fields.",
     },
     schema: [
       {
@@ -19,12 +19,12 @@ const requireFieldDescriptionRule: BloktorRuleDefinition = {
           ignoreFieldTypes: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -46,7 +46,7 @@ const requireFieldDescriptionRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Field \"${fieldName}\" on component \"${component.name}\" is missing a description.`,
           target: { type: "field", component: component.name, field: fieldName },
-          suggestion: `Add a concise description for \"${fieldName}\" to improve editor guidance.`
+          suggestion: `Add a concise description for \"${fieldName}\" to improve editor guidance.`,
         });
       }
     }
@@ -58,7 +58,7 @@ const requireFieldDescriptionRule: BloktorRuleDefinition = {
       return {
         applied: false,
         description: "Finding target is not a field.",
-        operations: []
+        operations: [],
       };
     }
 
@@ -73,12 +73,12 @@ const requireFieldDescriptionRule: BloktorRuleDefinition = {
           component: finding.target.component,
           field: finding.target.field,
           changes: {
-            description
-          }
-        }
-      ]
+            description,
+          },
+        },
+      ],
     };
-  }
+  },
 };
 
 export default requireFieldDescriptionRule;

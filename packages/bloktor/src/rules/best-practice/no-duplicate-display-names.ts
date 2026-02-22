@@ -10,8 +10,8 @@ const noDuplicateDisplayNamesRule: BloktorRuleDefinition = {
     fixable: "safe",
     docs: {
       description:
-        "Duplicate display names confuse editors because different components look identical in UI pickers."
-    }
+        "Duplicate display names confuse editors because different components look identical in UI pickers.",
+    },
   },
   requires: ["components"],
   async check({ components }) {
@@ -43,7 +43,7 @@ const noDuplicateDisplayNamesRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Display name "${displayNameKey}" is duplicated by: ${componentNames.join(", ")}.`,
           target: { type: "component", component: componentName },
-          suggestion: "Adjust display names so each component has a unique editor label."
+          suggestion: "Adjust display names so each component has a unique editor label.",
         });
       }
     }
@@ -55,7 +55,7 @@ const noDuplicateDisplayNamesRule: BloktorRuleDefinition = {
       return {
         applied: false,
         description: "Finding target is not a component.",
-        operations: []
+        operations: [],
       };
     }
 
@@ -69,12 +69,12 @@ const noDuplicateDisplayNamesRule: BloktorRuleDefinition = {
           type: "update-component",
           component: finding.target.component,
           changes: {
-            display_name: newDisplayName
-          }
-        }
-      ]
+            display_name: newDisplayName,
+          },
+        },
+      ],
     };
-  }
+  },
 };
 
 export default noDuplicateDisplayNamesRule;

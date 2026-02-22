@@ -1,17 +1,18 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
-import { StoryblokManagementApiClient } from "../api/client.js";
+import { FixOperationApplyError, StoryblokManagementApiClient } from "../api/client.js";
 import {
   DIFF_REPORT_OUTPUT_SCHEMA,
   OUTPUT_SCHEMA_VERSION,
   SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
   SNAPSHOT_LIST_OUTPUT_SCHEMA,
-  SNAPSHOT_WRITE_OUTPUT_SCHEMA
+  SNAPSHOT_WRITE_OUTPUT_SCHEMA,
 } from "./contracts.js";
 import { compareComponentSchemas } from "../diff/comparator.js";
 import { builtInPlugin } from "../rules/index.js";
 import { loadConfig } from "./config.js";
+import { sanitizeErrorMessage } from "./redact.js";
 import { buildRuleCatalog, runEngine } from "./engine.js";
 import type {
   BloktorApiClient,
@@ -32,7 +33,7 @@ import type {
   RunSnapshotInspectResult,
   SnapshotListItem,
   RuleSetting,
-  RunCheckOptions
+  RunCheckOptions,
 } from "./types.js";
 
 export interface RunCheckResult extends CheckRunResult {
@@ -56,26 +57,29 @@ export type BuiltInPresetName = "recommended" | "strict";
 export async function runCheck(options: RunCheckOptions = {}): Promise<RunCheckResult> {
   const { path: configPath, config: loadedConfig } = await loadConfig({
     ...options,
-    allowMissingConfig: true
+    allowMissingConfig: true,
   });
   const config = configPath ? loadedConfig : withDefaultRules(loadedConfig);
   const spaceId = options.spaceId ?? config.space;
 
   if (!spaceId) {
     throw new Error(
-      "No space ID configured. Set `space` in bloktor.config.* or pass --space <id>."
+      "No space ID configured. Set `space` in bloktor.config.* or pass --space <id>.",
     );
   }
 
   const region = options.region ?? config.region;
   const token =
-    options.token ?? config.token ?? process.env.STORYBLOK_OAUTH_TOKEN ?? process.env.STORYBLOK_TOKEN;
+    options.token ??
+    config.token ??
+    process.env.STORYBLOK_OAUTH_TOKEN ??
+    process.env.STORYBLOK_TOKEN;
 
   const apiClient =
     options.apiClient ??
     new StoryblokManagementApiClient({
       token: requiredToken(token),
-      region
+      region,
     });
 
   const result = await runEngine({
@@ -83,13 +87,13 @@ export async function runCheck(options: RunCheckOptions = {}): Promise<RunCheckR
     spaceId,
     region,
     apiClient,
-    includeDataSnapshot: options.includeDataSnapshot
+    includeDataSnapshot: options.includeDataSnapshot,
   });
 
   return {
     ...result,
     configPath,
-    config
+    config,
   };
 }
 
@@ -97,7 +101,7 @@ export async function listRules(options: ListRulesOptions = {}): Promise<ListedR
   const { config } = await loadConfig({
     cwd: options.cwd,
     configPath: options.configPath,
-    allowMissingConfig: true
+    allowMissingConfig: true,
   });
 
   const catalog = buildRuleCatalog(config);
@@ -110,7 +114,7 @@ export async function listRules(options: ListRulesOptions = {}): Promise<ListedR
     defaultSeverity: entry.definition.meta.defaultSeverity,
     fixable: entry.definition.meta.fixable,
     description: entry.definition.meta.description,
-    configured: config.rules[entry.id]
+    configured: config.rules[entry.id],
   }));
 }
 
@@ -143,7 +147,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
         fixKind: resolvedRule.definition.meta.fixable,
         status: "skipped",
         reason: "Rule is marked fixable but does not implement fix().",
-        result: emptyFixResult("No fix implementation available.")
+        result: emptyFixResult("No fix implementation available."),
       });
       continue;
     }
@@ -154,17 +158,30 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
         fixKind: "confirm",
         status: "skipped",
         reason: "Confirmation required. Re-run with --yes to apply confirm fixes.",
-        result: emptyFixResult("Skipped: confirmation required.")
+        result: emptyFixResult("Skipped: confirmation required."),
       });
       continue;
     }
 
-    const fixResult = await resolvedRule.definition.fix(finding, {
-      api: fixApiClient,
-      space: checkResult.space,
-      dryRun,
-      confirm: async () => yes
-    });
+    let fixResult: FixResult;
+
+    try {
+      fixResult = await resolvedRule.definition.fix(finding, {
+        api: fixApiClient,
+        space: checkResult.space,
+        dryRun,
+        confirm: async () => yes,
+      });
+    } catch (error) {
+      skipped.push({
+        finding,
+        fixKind: resolvedRule.definition.meta.fixable,
+        status: "skipped",
+        reason: `Fix execution failed: ${sanitizeErrorMessage(error)}`,
+        result: emptyFixResult("Fix execution failed."),
+      });
+      continue;
+    }
 
     if (resolvedRule.definition.meta.fixable === "migration") {
       if (!dryRun && fixResult.migrationScript) {
@@ -172,7 +189,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
           options.migrationsDir ?? "bloktor-migrations",
           fixResult.migrationScript.filename,
           fixResult.migrationScript.content,
-          options.cwd
+          options.cwd,
         );
         migrationFiles.push(filePath);
       }
@@ -182,7 +199,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
         fixKind: "migration",
         status: "planned",
         result: fixResult,
-        reason: dryRun ? "Dry-run: migration script not written." : undefined
+        reason: dryRun ? "Dry-run: migration script not written." : undefined,
       });
       continue;
     }
@@ -192,7 +209,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
         finding,
         fixKind: resolvedRule.definition.meta.fixable,
         status: "planned",
-        result: fixResult
+        result: fixResult,
       });
       continue;
     }
@@ -203,19 +220,31 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
         fixKind: resolvedRule.definition.meta.fixable,
         status: "skipped",
         reason: "Fix returned no operations to apply.",
-        result: fixResult
+        result: fixResult,
       });
       continue;
     }
 
     if (fixApiClient.applyFixOperations && fixResult.operations.length > 0) {
-      await fixApiClient.applyFixOperations(checkResult.space.id, fixResult.operations);
+      try {
+        await fixApiClient.applyFixOperations(checkResult.space.id, fixResult.operations);
+      } catch (error) {
+        skipped.push({
+          finding,
+          fixKind: resolvedRule.definition.meta.fixable,
+          status: "skipped",
+          reason: toFixApplyFailureReason(error),
+          result: fixResult,
+        });
+        continue;
+      }
+
       appliedCount += 1;
       planned.push({
         finding,
         fixKind: resolvedRule.definition.meta.fixable,
         status: "applied",
-        result: fixResult
+        result: fixResult,
       });
       continue;
     }
@@ -226,7 +255,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
         finding,
         fixKind: resolvedRule.definition.meta.fixable,
         status: "applied",
-        result: fixResult
+        result: fixResult,
       });
       continue;
     }
@@ -237,7 +266,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
       status: "skipped",
       reason:
         "API client does not support applyFixOperations(). Re-run with --dry-run for preview or provide a write-capable client.",
-      result: fixResult
+      result: fixResult,
     });
   }
 
@@ -252,20 +281,20 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
     skippedCount: skipped.length,
     migrationFiles,
     totalFindings: checkResult.findings.length,
-    fixableFindings
+    fixableFindings,
   };
 }
 
 export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
   const { path: configPath, config } = await loadConfig({
     ...options,
-    allowMissingConfig: true
+    allowMissingConfig: true,
   });
   const targetSpaceId = options.spaceId ?? config.space;
 
   if (!targetSpaceId) {
     throw new Error(
-      "No target space ID configured. Set `space` in bloktor.config.* or pass --space <id>."
+      "No target space ID configured. Set `space` in bloktor.config.* or pass --space <id>.",
     );
   }
 
@@ -277,13 +306,16 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
 
   const region = options.region ?? config.region;
   const token =
-    options.token ?? config.token ?? process.env.STORYBLOK_OAUTH_TOKEN ?? process.env.STORYBLOK_TOKEN;
+    options.token ??
+    config.token ??
+    process.env.STORYBLOK_OAUTH_TOKEN ??
+    process.env.STORYBLOK_TOKEN;
 
   const apiClient =
     options.apiClient ??
     new StoryblokManagementApiClient({
       token: requiredToken(token),
-      region
+      region,
     });
 
   const targetSpace = await apiClient.getSpace(targetSpaceId);
@@ -296,7 +328,7 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
         kind: "space" as const,
         label: `space:${sourceSpaceId}`,
         spaceId: sourceSpaceId,
-        components: await apiClient.getComponents(sourceSpaceId)
+        components: await apiClient.getComponents(sourceSpaceId),
       }
     : await loadSourceSnapshotFromFile(normalizedSource, cwd, useCacheSource);
 
@@ -317,22 +349,22 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
         ? {
             kind: "space",
             label: sourceSnapshot.label,
-            spaceId: sourceSnapshot.spaceId
+            spaceId: sourceSnapshot.spaceId,
           }
         : {
             kind: "file",
-            label: sourceSnapshot.label
+            label: sourceSnapshot.label,
           },
     target: {
       spaceId: targetSpace.id,
       name: targetSpace.name,
-      region: targetSpace.region
+      region: targetSpace.region,
     },
     cache: {
       path: cachePath,
       usedAsSource: useCacheSource,
-      written: wroteCache
-    }
+      written: wroteCache,
+    },
   };
 }
 
@@ -343,19 +375,22 @@ export async function runSnapshot(options: RunSnapshotOptions = {}): Promise<Run
     spaceId: options.spaceId,
     region: options.region,
     token: options.token,
-    allowMissingConfig: true
+    allowMissingConfig: true,
   });
   const spaceId = options.spaceId ?? config.space;
 
   if (!spaceId) {
     throw new Error(
-      "No space ID configured. Set `space` in bloktor.config.* or pass --space <id>."
+      "No space ID configured. Set `space` in bloktor.config.* or pass --space <id>.",
     );
   }
 
   const region = options.region ?? config.region;
   const token =
-    options.token ?? config.token ?? process.env.STORYBLOK_OAUTH_TOKEN ?? process.env.STORYBLOK_TOKEN;
+    options.token ??
+    config.token ??
+    process.env.STORYBLOK_OAUTH_TOKEN ??
+    process.env.STORYBLOK_TOKEN;
   const cwd = resolve(options.cwd ?? process.cwd());
   const snapshotPath = options.outPath
     ? resolve(cwd, options.outPath)
@@ -365,12 +400,12 @@ export async function runSnapshot(options: RunSnapshotOptions = {}): Promise<Run
     options.apiClient ??
     new StoryblokManagementApiClient({
       token: requiredToken(token),
-      region
+      region,
     });
 
   const [space, components] = await Promise.all([
     apiClient.getSpace(spaceId),
-    apiClient.getComponents(spaceId)
+    apiClient.getComponents(spaceId),
   ]);
 
   const snapshot = buildSnapshotPayload(space, components);
@@ -383,12 +418,12 @@ export async function runSnapshot(options: RunSnapshotOptions = {}): Promise<Run
     snapshotPath,
     generatedAt: snapshot.generatedAt,
     space: snapshot.space,
-    componentCount: snapshot.components.length
+    componentCount: snapshot.components.length,
   };
 }
 
 export async function runSnapshotList(
-  options: RunSnapshotListOptions = {}
+  options: RunSnapshotListOptions = {},
 ): Promise<RunSnapshotListResult> {
   const cwd = resolve(options.cwd ?? process.cwd());
   const directory = resolveSnapshotDirectory(cwd, options.dirPath);
@@ -402,7 +437,7 @@ export async function runSnapshotList(
         outputSchema: SNAPSHOT_LIST_OUTPUT_SCHEMA,
         outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
         directory,
-        snapshots: []
+        snapshots: [],
       };
     }
 
@@ -410,7 +445,9 @@ export async function runSnapshotList(
   }
 
   const files = entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".json") && !entry.name.startsWith("."))
+    .filter(
+      (entry) => entry.isFile() && entry.name.endsWith(".json") && !entry.name.startsWith("."),
+    )
     .map((entry) => entry.name)
     .sort((a, b) => a.localeCompare(b));
 
@@ -425,7 +462,7 @@ export async function runSnapshotList(
       path: filePath,
       generatedAt: snapshot.generatedAt,
       space: snapshot.space,
-      componentCount: snapshot.components.length
+      componentCount: snapshot.components.length,
     });
   }
 
@@ -433,12 +470,12 @@ export async function runSnapshotList(
     outputSchema: SNAPSHOT_LIST_OUTPUT_SCHEMA,
     outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
     directory,
-    snapshots
+    snapshots,
   };
 }
 
 export async function runSnapshotInspect(
-  options: RunSnapshotInspectOptions
+  options: RunSnapshotInspectOptions,
 ): Promise<RunSnapshotInspectResult> {
   if (!options.filePath || options.filePath.trim().length === 0) {
     throw new Error("Missing snapshot file path. Pass --file <path>.");
@@ -454,7 +491,7 @@ export async function runSnapshotInspect(
       name: component.name,
       fieldCount: Object.keys(component.schema).length,
       isRoot: component.is_root,
-      isNestable: component.is_nestable
+      isNestable: component.is_nestable,
     }));
 
   return {
@@ -464,13 +501,13 @@ export async function runSnapshotInspect(
     generatedAt: snapshot.generatedAt,
     space: snapshot.space,
     componentCount: snapshot.components.length,
-    components
+    components,
   };
 }
 
 export async function writeInitConfig(
   cwd = process.cwd(),
-  preset: BuiltInPresetName = "recommended"
+  preset: BuiltInPresetName = "recommended",
 ): Promise<string> {
   if (!builtInPlugin.configs?.[preset]) {
     throw new Error(`Unknown built-in preset "${preset}".`);
@@ -505,8 +542,8 @@ function withDefaultRules(config: ResolvedBloktorConfig): ResolvedBloktorConfig 
     ...config,
     rules: {
       ...defaultRules,
-      ...config.rules
-    }
+      ...config.rules,
+    },
   };
 }
 
@@ -537,11 +574,19 @@ function getRecommendedRules(): Record<string, RuleSetting> {
 function requiredToken(token: string | undefined): string {
   if (!token) {
     throw new Error(
-      "Missing Storyblok management token. Set `token` in config or export STORYBLOK_OAUTH_TOKEN."
+      "Missing Storyblok management token. Set `token` in config or export STORYBLOK_OAUTH_TOKEN.",
     );
   }
 
   return token;
+}
+
+function toFixApplyFailureReason(error: unknown): string {
+  if (error instanceof FixOperationApplyError) {
+    return sanitizeErrorMessage(error.message);
+  }
+
+  return `Fix application failed: ${sanitizeErrorMessage(error)}`;
 }
 
 async function loadSnapshotComponents(filePath: string): Promise<Component[]> {
@@ -563,7 +608,7 @@ async function readSnapshotDocument(filePath: string): Promise<{
 
   if (Array.isArray(parsed)) {
     return {
-      components: parsed as Component[]
+      components: parsed as Component[],
     };
   }
 
@@ -577,19 +622,19 @@ async function readSnapshotDocument(filePath: string): Promise<{
     return {
       components: parsed.components as Component[],
       generatedAt,
-      space
+      space,
     };
   }
 
   throw new Error(
-    `Snapshot at ${filePath} must be a component array or an object with a components array.`
+    `Snapshot at ${filePath} must be a component array or an object with a components array.`,
   );
 }
 
 async function loadSourceSnapshotFromFile(
   sourceInput: string,
   cwd: string,
-  isCacheSource: boolean
+  isCacheSource: boolean,
 ): Promise<{
   kind: "file";
   label: string;
@@ -601,7 +646,7 @@ async function loadSourceSnapshotFromFile(
     return {
       kind: "file",
       label: resolvedPath,
-      components: await loadSnapshotComponents(resolvedPath)
+      components: await loadSnapshotComponents(resolvedPath),
     };
   } catch (error) {
     if (
@@ -611,7 +656,7 @@ async function loadSourceSnapshotFromFile(
       error.code === "ENOENT"
     ) {
       throw new Error(
-        `No cached snapshot found at ${resolvedPath}. Run "bloktor diff --source space:<space-id> --write-cache" first or pass --source.`
+        `No cached snapshot found at ${resolvedPath}. Run "bloktor diff --source space:<space-id> --write-cache" first or pass --source.`,
       );
     }
 
@@ -619,7 +664,11 @@ async function loadSourceSnapshotFromFile(
   }
 }
 
-function resolveDiffCachePath(cwd: string, targetSpaceId: number, cachePath: string | undefined): string {
+function resolveDiffCachePath(
+  cwd: string,
+  targetSpaceId: number,
+  cachePath: string | undefined,
+): string {
   if (cachePath && cachePath.trim().length > 0) {
     return resolve(cwd, cachePath);
   }
@@ -635,7 +684,10 @@ function resolveSnapshotDirectory(cwd: string, dirPath: string | undefined): str
   return resolve(cwd, ".bloktor", "snapshots");
 }
 
-async function writeDiffCacheSnapshot(filePath: string, snapshot: Record<string, unknown>): Promise<void> {
+async function writeDiffCacheSnapshot(
+  filePath: string,
+  snapshot: Record<string, unknown>,
+): Promise<void> {
   await mkdir(dirname(filePath), { recursive: true });
   await writeFile(filePath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
 }
@@ -646,7 +698,7 @@ function buildSnapshotPayload(
     name: string;
     region: string;
   },
-  components: Component[]
+  components: Component[],
 ): {
   generatedAt: string;
   space: {
@@ -661,9 +713,9 @@ function buildSnapshotPayload(
     space: {
       id: space.id,
       name: space.name,
-      region: space.region
+      region: space.region,
     },
-    components
+    components,
   };
 }
 
@@ -691,15 +743,14 @@ function normalizeSnapshotSpace(value: unknown):
     return undefined;
   }
 
-  const id = typeof value.id === "number" && Number.isInteger(value.id) && value.id > 0
-    ? value.id
-    : undefined;
-  const name = typeof value.name === "string" && value.name.trim().length > 0
-    ? value.name
-    : undefined;
-  const region = typeof value.region === "string" && value.region.trim().length > 0
-    ? value.region
-    : undefined;
+  const id =
+    typeof value.id === "number" && Number.isInteger(value.id) && value.id > 0
+      ? value.id
+      : undefined;
+  const name =
+    typeof value.name === "string" && value.name.trim().length > 0 ? value.name : undefined;
+  const region =
+    typeof value.region === "string" && value.region.trim().length > 0 ? value.region : undefined;
 
   if (!id || !name || !region) {
     return undefined;
@@ -724,7 +775,7 @@ function emptyFixResult(description: string): FixResult {
   return {
     applied: false,
     description,
-    operations: []
+    operations: [],
   };
 }
 
@@ -732,7 +783,7 @@ async function writeMigrationScript(
   migrationsDir: string,
   filename: string,
   content: string,
-  cwd = process.cwd()
+  cwd = process.cwd(),
 ): Promise<string> {
   const root = resolve(cwd, migrationsDir);
   await mkdir(root, { recursive: true });
@@ -750,17 +801,20 @@ function sanitizeFilename(filename: string): string {
 
 function createFixApiClient(
   options: RunFixOptions,
-  config: ResolvedBloktorConfig
+  config: ResolvedBloktorConfig,
 ): BloktorApiClient {
   if (options.apiClient) {
     return options.apiClient;
   }
 
   const token =
-    options.token ?? config.token ?? process.env.STORYBLOK_OAUTH_TOKEN ?? process.env.STORYBLOK_TOKEN;
+    options.token ??
+    config.token ??
+    process.env.STORYBLOK_OAUTH_TOKEN ??
+    process.env.STORYBLOK_TOKEN;
 
   return new StoryblokManagementApiClient({
     token: requiredToken(token),
-    region: options.region ?? config.region
+    region: options.region ?? config.region,
   });
 }

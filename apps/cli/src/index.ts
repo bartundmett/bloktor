@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { Command } from "commander";
+import { sanitizeErrorMessage } from "@bloktor/core";
 
 import { handleCheckCommand } from "./commands/check.js";
 import { handleCreateConfigCommand } from "./commands/create-config.js";
@@ -14,7 +15,7 @@ import { handleListRulesCommand } from "./commands/list-rules.js";
 import {
   handleSnapshotCommand,
   handleSnapshotInspectCommand,
-  handleSnapshotListCommand
+  handleSnapshotListCommand,
 } from "./commands/snapshot.js";
 
 const program = new Command();
@@ -26,7 +27,7 @@ program
 
 program
   .command("check")
-  .description("Prueft Space Setup gegen konfigurierte Rules.")
+  .description("Check a space against configured rules.")
   .option("--space <id>", "Storyblok space id")
   .option("--config <path>", "Config path")
   .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
@@ -36,7 +37,7 @@ program
     "--rule <rule=level>",
     "Inline override, e.g. --rule schema/require-field-description=off",
     collect,
-    []
+    [],
   )
   .option("--strict", "Exit with code 2 when warnings are present")
   .action(async (options) => {
@@ -45,7 +46,7 @@ program
 
 program
   .command("diagnose")
-  .description("Konsolidierter Diagnose-Report fuer Automatisierung und CI.")
+  .description("Generate a consolidated diagnostics report for CI and automation.")
   .option("--space <id>", "Storyblok space id")
   .option("--config <path>", "Config path")
   .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
@@ -54,7 +55,7 @@ program
     "--rule <rule=level>",
     "Inline override, e.g. --rule schema/require-field-description=off",
     collect,
-    []
+    [],
   )
   .option("--fail-on <policy>", "none|error|warning", "error")
   .option("--limit <number>", "Number of findings to show in terminal format", "12")
@@ -65,7 +66,7 @@ program
 
 program
   .command("fix")
-  .description("Fuehrt fixbare Rules aus (dry-run als Standard).")
+  .description("Run fixable rules (dry-run by default).")
   .option("--space <id>", "Storyblok space id")
   .option("--config <path>", "Config path")
   .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
@@ -75,25 +76,29 @@ program
   .option("--yes", "Skip confirmations for confirm fixes")
   .option("--no-interactive", "Disable interactive fix prompts")
   .option("--format <format>", "terminal|json", "terminal")
-  .option("--migrations-dir <path>", "Directory for generated migration scripts", "bloktor-migrations")
+  .option(
+    "--migrations-dir <path>",
+    "Directory for generated migration scripts",
+    "bloktor-migrations",
+  )
   .action(async (options) => {
     process.exitCode = await handleFixCommand(options);
   });
 
 program
   .command("diff")
-  .description("Vergleicht Setup zwischen lokal/remote oder zwei Spaces.")
+  .description("Compare schemas between local/remote sources or two spaces.")
   .option("--space <id>", "Target space id")
   .option(
     "--source <pathOrSpace>",
-    "Source schema path or source space id. If omitted, uses cached snapshot."
+    "Source schema path or source space id. If omitted, uses cached snapshot.",
   )
   .option("--config <path>", "Config path")
   .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
   .option("--token <token>", "Storyblok management token")
   .option(
     "--cache-file <path>",
-    "Local snapshot cache path (default: .bloktor/snapshots/space-<target>.json)"
+    "Local snapshot cache path (default: .bloktor/snapshots/space-<target>.json)",
   )
   .option("--write-cache", "Write current target schema snapshot to cache")
   .option("--format <format>", "terminal|json", "terminal")
@@ -103,7 +108,7 @@ program
 
 const snapshotCommand = program
   .command("snapshot")
-  .description("Schreibt einen lokalen Schema-Snapshot in .bloktor/snapshots.")
+  .description("Write a local schema snapshot to .bloktor/snapshots.")
   .option("--space <id>", "Storyblok space id")
   .option("--config <path>", "Config path")
   .option("--region <region>", "Storyblok region (eu/us/ca/ap)")
@@ -116,7 +121,7 @@ const snapshotCommand = program
 
 snapshotCommand
   .command("list")
-  .description("Listet lokale Snapshots aus .bloktor/snapshots.")
+  .description("List local snapshots from .bloktor/snapshots.")
   .option("--dir <path>", "Snapshot directory (default: .bloktor/snapshots)")
   .option("--format <format>", "terminal|json", "terminal")
   .action(async (options) => {
@@ -125,7 +130,7 @@ snapshotCommand
 
 snapshotCommand
   .command("inspect")
-  .description("Zeigt Snapshot-Details für eine Datei.")
+  .description("Show snapshot details for a file.")
   .requiredOption("--file <path>", "Snapshot file path")
   .option("--format <format>", "terminal|json", "terminal")
   .action(async (options) => {
@@ -134,7 +139,7 @@ snapshotCommand
 
 program
   .command("init")
-  .description("Erstellt eine bloktor.config.js")
+  .description("Create a bloktor.config.js")
   .option("--force", "Overwrite existing bloktor.config.js")
   .option("--preset <preset>", "recommended|strict", "recommended")
   .action(async (options) => {
@@ -143,7 +148,7 @@ program
 
 program
   .command("list-rules")
-  .description("Zeigt alle Rules (built-in + plugins)")
+  .description("List all rules (built-in + plugins)")
   .option("--config <path>", "Config path")
   .option("--format <format>", "terminal|json", "terminal")
   .action(async (options) => {
@@ -152,7 +157,7 @@ program
 
 program
   .command("create-rule")
-  .description("Generator fuer neue Rules")
+  .description("Generate a new rule scaffold")
   .requiredOption("--name <namespace/rule-name>", "Rule id, e.g. local/require-seo-fields")
   .option("--category <category>", "schema|hierarchy|naming|config|best-practice|drift", "schema")
   .option("--out-dir <path>", "Output directory", "bloktor-rules")
@@ -163,10 +168,10 @@ program
 
 program
   .command("create-plugin")
-  .description("Generator fuer ein neues Bloktor-Plugin-Package")
+  .description("Generate a new Bloktor plugin package")
   .requiredOption(
     "--name <package>",
-    "Plugin package name, e.g. bloktor-plugin-example or @scope/bloktor-plugin-example"
+    "Plugin package name, e.g. bloktor-plugin-example or @scope/bloktor-plugin-example",
   )
   .option("--namespace <name>", "Rule namespace (default: package suffix after bloktor-plugin-)")
   .option("--rule-name <name>", "Starter rule name", "example-rule")
@@ -178,10 +183,10 @@ program
 
 program
   .command("create-config")
-  .description("Generator fuer ein neues Shareable-Config-Package")
+  .description("Generate a new shareable config package")
   .requiredOption(
     "--name <package>",
-    "Config package name, e.g. bloktor-config-acme or @scope/bloktor-config-acme"
+    "Config package name, e.g. bloktor-config-acme or @scope/bloktor-config-acme",
   )
   .option("--preset <preset>", "recommended|strict", "recommended")
   .option("--out-dir <path>", "Output directory (default: package folder)")
@@ -191,7 +196,10 @@ program
   });
 
 program.parseAsync(process.argv).catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = sanitizeErrorMessage(error, [
+    process.env.STORYBLOK_OAUTH_TOKEN,
+    process.env.STORYBLOK_TOKEN,
+  ]);
   console.error(`bloktor failed: ${message}`);
   process.exitCode = 2;
 });

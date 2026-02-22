@@ -13,7 +13,7 @@ const requireLanguagesRule: BloktorRuleDefinition = {
     fixable: "safe",
     docs: {
       description:
-        "In multilingual spaces, textual fields should usually be marked translatable for localization."
+        "In multilingual spaces, textual fields should usually be marked translatable for localization.",
     },
     schema: [
       {
@@ -22,17 +22,17 @@ const requireLanguagesRule: BloktorRuleDefinition = {
           fieldTypes: {
             type: "array",
             items: { type: "string" },
-            default: DEFAULT_TEXTUAL_TYPES
+            default: DEFAULT_TEXTUAL_TYPES,
           },
           ignoreFields: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["spaces", "components"],
   async check({ space, components, options }) {
@@ -43,7 +43,7 @@ const requireLanguagesRule: BloktorRuleDefinition = {
     const fieldTypes = new Set(
       toStringArray(options.fieldTypes).length > 0
         ? toStringArray(options.fieldTypes)
-        : DEFAULT_TEXTUAL_TYPES
+        : DEFAULT_TEXTUAL_TYPES,
     );
     const ignoreFields = new Set(toStringArray(options.ignoreFields));
 
@@ -69,7 +69,8 @@ const requireLanguagesRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Field \"${fieldPath}\" is not translatable in a multi-language space.`,
           target: { type: "field", component: component.name, field: fieldName },
-          suggestion: "Set translatable=true or ignore the field explicitly if localization is not required."
+          suggestion:
+            "Set translatable=true or ignore the field explicitly if localization is not required.",
         });
       }
     }
@@ -81,7 +82,7 @@ const requireLanguagesRule: BloktorRuleDefinition = {
       return {
         applied: false,
         description: "Finding target is not a field.",
-        operations: []
+        operations: [],
       };
     }
 
@@ -94,12 +95,12 @@ const requireLanguagesRule: BloktorRuleDefinition = {
           component: finding.target.component,
           field: finding.target.field,
           changes: {
-            translatable: true
-          }
-        }
-      ]
+            translatable: true,
+          },
+        },
+      ],
     };
-  }
+  },
 };
 
 export default requireLanguagesRule;

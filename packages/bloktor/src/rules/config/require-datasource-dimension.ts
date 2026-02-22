@@ -10,7 +10,7 @@ const requireDatasourceDimensionRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "In multilingual spaces, datasources should usually declare dimensions for localized entries."
+        "In multilingual spaces, datasources should usually declare dimensions for localized entries.",
     },
     schema: [
       {
@@ -19,12 +19,12 @@ const requireDatasourceDimensionRule: BloktorRuleDefinition = {
           ignoreDatasources: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["spaces", "datasources"],
   async check({ space, datasources, options }) {
@@ -49,12 +49,12 @@ const requireDatasourceDimensionRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Datasource \"${datasource.name}\" has no dimensions in a multi-language space.`,
         target: { type: "datasource", datasource: datasource.name },
-        suggestion: "Configure datasource dimensions for localized values."
+        suggestion: "Configure datasource dimensions for localized values.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default requireDatasourceDimensionRule;

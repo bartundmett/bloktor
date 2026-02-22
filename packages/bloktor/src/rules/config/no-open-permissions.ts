@@ -10,7 +10,7 @@ const noOpenPermissionsRule: BloktorRuleDefinition = {
     defaultSeverity: "error",
     docs: {
       description:
-        "Flags role permissions that appear globally open, based on known broad-access permission patterns."
+        "Flags role permissions that appear globally open, based on known broad-access permission patterns.",
     },
     schema: [
       {
@@ -19,16 +19,18 @@ const noOpenPermissionsRule: BloktorRuleDefinition = {
           ignoreRoles: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["spaceRoles"],
   async check({ spaceRoles, options }) {
-    const ignoredRoles = new Set(toStringArray(options.ignoreRoles).map((role) => role.toLowerCase()));
+    const ignoredRoles = new Set(
+      toStringArray(options.ignoreRoles).map((role) => role.toLowerCase()),
+    );
     const findings: Finding[] = [];
 
     for (const role of spaceRoles ?? []) {
@@ -47,12 +49,12 @@ const noOpenPermissionsRule: BloktorRuleDefinition = {
         severity: "error",
         message: `Role \"${role.name}\" has potentially open permissions: ${openKeys.join(", ")}.`,
         target: { type: "space" },
-        suggestion: "Restrict broad permissions to the smallest set of roles possible."
+        suggestion: "Restrict broad permissions to the smallest set of roles possible.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default noOpenPermissionsRule;
@@ -88,7 +90,7 @@ function detectOpenPermissionKeys(permissions: Record<string, unknown>): string[
 function walkPermissions(
   node: Record<string, unknown>,
   path: string,
-  visit: (key: string, value: unknown) => void
+  visit: (key: string, value: unknown) => void,
 ): void {
   for (const [key, value] of Object.entries(node)) {
     const fullPath = path ? `${path}.${key}` : key;

@@ -13,12 +13,12 @@ describe("StoryblokManagementApiClient retry behavior", () => {
       if (attempts === 1) {
         return jsonResponse(
           {
-            error: "rate limited"
+            error: "rate limited",
           },
           429,
           {
-            "Retry-After": "1"
-          }
+            "Retry-After": "1",
+          },
         );
       }
 
@@ -27,8 +27,8 @@ describe("StoryblokManagementApiClient retry behavior", () => {
           id: 1,
           name: "Demo",
           region: "eu",
-          language_codes: ["default"]
-        }
+          language_codes: ["default"],
+        },
       });
     };
 
@@ -42,7 +42,7 @@ describe("StoryblokManagementApiClient retry behavior", () => {
       retryJitterMs: 0,
       sleepImpl: async (ms) => {
         sleepCalls.push(ms);
-      }
+      },
     });
 
     const space = await client.getSpace(1);
@@ -62,9 +62,9 @@ describe("StoryblokManagementApiClient retry behavior", () => {
       if (attempts <= 2) {
         return jsonResponse(
           {
-            error: "service unavailable"
+            error: "service unavailable",
           },
-          503
+          503,
         );
       }
 
@@ -73,8 +73,8 @@ describe("StoryblokManagementApiClient retry behavior", () => {
           id: 2,
           name: "Demo",
           region: "eu",
-          language_codes: ["default"]
-        }
+          language_codes: ["default"],
+        },
       });
     };
 
@@ -88,7 +88,7 @@ describe("StoryblokManagementApiClient retry behavior", () => {
       retryJitterMs: 0,
       sleepImpl: async (ms) => {
         sleepCalls.push(ms);
-      }
+      },
     });
 
     const space = await client.getSpace(2);
@@ -105,9 +105,9 @@ describe("StoryblokManagementApiClient retry behavior", () => {
       attempts += 1;
       return jsonResponse(
         {
-          error: "bad request"
+          error: "bad request",
         },
-        400
+        400,
       );
     };
 
@@ -118,7 +118,7 @@ describe("StoryblokManagementApiClient retry behavior", () => {
       retryMaxAttempts: 5,
       retryBaseMs: 0,
       retryMaxMs: 0,
-      retryJitterMs: 0
+      retryJitterMs: 0,
     });
 
     await expect(client.getSpace(3)).rejects.toThrow("Storyblok API request failed (400");
@@ -140,8 +140,8 @@ describe("StoryblokManagementApiClient retry behavior", () => {
           id: 4,
           name: "Demo",
           region: "eu",
-          language_codes: ["default"]
-        }
+          language_codes: ["default"],
+        },
       });
     };
 
@@ -152,7 +152,7 @@ describe("StoryblokManagementApiClient retry behavior", () => {
       retryMaxAttempts: 3,
       retryBaseMs: 0,
       retryMaxMs: 0,
-      retryJitterMs: 0
+      retryJitterMs: 0,
     });
 
     const space = await client.getSpace(4);
@@ -168,9 +168,9 @@ describe("StoryblokManagementApiClient retry behavior", () => {
       attempts += 1;
       return jsonResponse(
         {
-          error: "gateway timeout"
+          error: "gateway timeout",
         },
-        504
+        504,
       );
     };
 
@@ -181,11 +181,51 @@ describe("StoryblokManagementApiClient retry behavior", () => {
       retryMaxAttempts: 3,
       retryBaseMs: 0,
       retryMaxMs: 0,
-      retryJitterMs: 0
+      retryJitterMs: 0,
     });
 
     await expect(client.getSpace(5)).rejects.toThrow("after 3 attempts");
     expect(attempts).toBe(3);
+  });
+
+  it("redacts auth token from response-body errors", async () => {
+    const token = "super-secret-token";
+
+    const fetchImpl: typeof fetch = async () =>
+      jsonResponse(
+        {
+          error: `invalid token ${token}`,
+        },
+        401,
+      );
+
+    const client = new StoryblokManagementApiClient({
+      token,
+      fetchImpl,
+      rateLimitMs: 0,
+      retryMaxAttempts: 1,
+    });
+
+    await expect(client.getSpace(6)).rejects.toThrow("[REDACTED]");
+    await expect(client.getSpace(6)).rejects.not.toThrow(token);
+  });
+
+  it("redacts auth token from transport errors", async () => {
+    const token = "super-secret-token";
+
+    const fetchImpl: typeof fetch = async () => {
+      throw new Error(`socket error for ${token}`);
+    };
+
+    const client = new StoryblokManagementApiClient({
+      token,
+      fetchImpl,
+      rateLimitMs: 0,
+      retryMaxAttempts: 1,
+    });
+
+    await expect(client.getSpace(7)).rejects.toThrow("[REDACTED]");
+    await expect(client.getSpace(7)).rejects.not.toThrow(token);
   });
 });
 
@@ -194,7 +234,7 @@ function jsonResponse(payload: unknown, status = 200, headers?: Record<string, s
     status,
     headers: {
       "Content-Type": "application/json",
-      ...(headers ?? {})
-    }
+      ...(headers ?? {}),
+    },
   });
 }

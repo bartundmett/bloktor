@@ -11,7 +11,7 @@ const crossSpaceWorkflowsRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "Compares workflow setup (names and assigned content types) against a reference space."
+        "Compares workflow setup (names and assigned content types) against a reference space.",
     },
     schema: [
       {
@@ -19,11 +19,11 @@ const crossSpaceWorkflowsRule: BloktorRuleDefinition = {
         properties: {
           target: { type: "string" },
           space: { type: "integer", minimum: 1 },
-          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 }
+          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["workflows"],
   async check({ workflows, api, options, compareWith }) {
@@ -41,8 +41,8 @@ const crossSpaceWorkflowsRule: BloktorRuleDefinition = {
           severity: "warn",
           message: targetResult.message,
           target: { type: "space" },
-          suggestion: "Define config.compareWith or pass rule options with a space id."
-        }
+          suggestion: "Define config.compareWith or pass rule options with a space id.",
+        },
       ];
     }
 
@@ -50,7 +50,12 @@ const crossSpaceWorkflowsRule: BloktorRuleDefinition = {
 
     try {
       const sourceWorkflows = await api.getWorkflows(target.reference.space);
-      const findings = compareWorkflows(sourceWorkflows, workflows ?? [], target.label, target.reference.space);
+      const findings = compareWorkflows(
+        sourceWorkflows,
+        workflows ?? [],
+        target.label,
+        target.reference.space,
+      );
 
       if (findings.length <= maxFindings) {
         return findings;
@@ -63,8 +68,8 @@ const crossSpaceWorkflowsRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Workflow drift output capped at ${maxFindings} findings.`,
           target: { type: "space" },
-          suggestion: "Increase maxFindings in rule options to inspect full drift output."
-        }
+          suggestion: "Increase maxFindings in rule options to inspect full drift output.",
+        },
       ];
     } catch (error) {
       return [
@@ -72,11 +77,11 @@ const crossSpaceWorkflowsRule: BloktorRuleDefinition = {
           ruleId: RULE_ID,
           severity: "warn",
           message: `Unable to compare workflows against "${target.label}" (${target.reference.space}): ${toErrorMessage(error)}`,
-          target: { type: "space" }
-        }
+          target: { type: "space" },
+        },
       ];
     }
-  }
+  },
 };
 
 export default crossSpaceWorkflowsRule;
@@ -85,7 +90,7 @@ function compareWorkflows(
   sourceWorkflows: Workflow[],
   targetWorkflows: Workflow[],
   targetLabel: string,
-  targetSpace: number
+  targetSpace: number,
 ): Finding[] {
   const findings: Finding[] = [];
   const sourceByName = new Map(sourceWorkflows.map((workflow) => [workflow.name, workflow]));
@@ -101,7 +106,7 @@ function compareWorkflows(
         severity: "warn",
         message: `Workflow "${name}" exists in reference ${targetDescription} but is missing in the current space.`,
         target: { type: "space" },
-        suggestion: "Add this workflow or intentionally remove it from the reference space."
+        suggestion: "Add this workflow or intentionally remove it from the reference space.",
       });
       continue;
     }
@@ -114,7 +119,7 @@ function compareWorkflows(
         severity: "warn",
         message: `Workflow "${name}" content type assignments differ from reference ${targetDescription}.`,
         target: { type: "space" },
-        suggestion: "Align workflow content type assignments across spaces."
+        suggestion: "Align workflow content type assignments across spaces.",
       });
     }
   }
@@ -129,7 +134,7 @@ function compareWorkflows(
       severity: "info",
       message: `Workflow "${name}" exists only in the current space (not in reference ${targetDescription}).`,
       target: { type: "space" },
-      suggestion: "Review whether this workflow should exist in both spaces."
+      suggestion: "Review whether this workflow should exist in both spaces.",
     });
   }
 
@@ -137,11 +142,7 @@ function compareWorkflows(
 }
 
 function normalizeStringSet(items: string[]): Set<string> {
-  return new Set(
-    items
-      .map((item) => item.trim().toLowerCase())
-      .filter((item) => item.length > 0)
-  );
+  return new Set(items.map((item) => item.trim().toLowerCase()).filter((item) => item.length > 0));
 }
 
 function setEquals<T>(left: Set<T>, right: Set<T>): boolean {

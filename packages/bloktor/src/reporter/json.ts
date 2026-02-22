@@ -15,7 +15,7 @@ export function formatJsonReport(result: RunCheckResult): string {
         warnings: result.counts.warn,
         info: result.counts.info,
         total,
-        activeRules: result.activeRules.length
+        activeRules: result.activeRules.length,
       },
       space: result.space,
       counts: result.counts,
@@ -25,10 +25,10 @@ export function formatJsonReport(result: RunCheckResult): string {
         level: rule.level,
         source: rule.source,
         pluginName: rule.pluginName,
-        pluginNamespace: rule.pluginNamespace
-      }))
+        pluginNamespace: rule.pluginNamespace,
+      })),
     },
     null,
-    2
+    2,
   );
 }

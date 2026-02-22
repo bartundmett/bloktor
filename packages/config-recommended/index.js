@@ -1,7 +1,7 @@
 import { builtInPlugin } from "bloktor";
 
 const recommended = builtInPlugin.configs?.recommended ?? {
-  rules: {}
+  rules: {},
 };
 
 export default recommended;

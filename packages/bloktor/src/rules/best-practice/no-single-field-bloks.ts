@@ -9,8 +9,7 @@ const noSingleFieldBloksRule: BloktorRuleDefinition = {
     category: "best-practice",
     defaultSeverity: "warn",
     docs: {
-      description:
-        "Single-field wrapper bloks often add complexity without clear editorial value."
+      description: "Single-field wrapper bloks often add complexity without clear editorial value.",
     },
     schema: [
       {
@@ -19,12 +18,12 @@ const noSingleFieldBloksRule: BloktorRuleDefinition = {
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -40,7 +39,9 @@ const noSingleFieldBloksRule: BloktorRuleDefinition = {
         continue;
       }
 
-      const meaningfulFields = Object.values(component.schema).filter((field) => field.type !== "tab");
+      const meaningfulFields = Object.values(component.schema).filter(
+        (field) => field.type !== "tab",
+      );
       if (meaningfulFields.length !== 1) {
         continue;
       }
@@ -50,12 +51,12 @@ const noSingleFieldBloksRule: BloktorRuleDefinition = {
         severity: "info",
         message: `Component "${component.name}" wraps only a single field.`,
         target: { type: "component", component: component.name },
-        suggestion: "Review whether this wrapper component is necessary."
+        suggestion: "Review whether this wrapper component is necessary.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default noSingleFieldBloksRule;

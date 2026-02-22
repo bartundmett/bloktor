@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { StoryblokManagementApiClient } from "../src/api/client.js";
+import { FixOperationApplyError, StoryblokManagementApiClient } from "../src/api/client.js";
 import type { FixOperation } from "../src/core/types.js";
 
 interface RecordedCall {
@@ -16,7 +16,7 @@ describe("StoryblokManagementApiClient.applyFixOperations", () => {
     const client = new StoryblokManagementApiClient({
       token: "token",
       fetchImpl,
-      rateLimitMs: 0
+      rateLimitMs: 0,
     });
 
     const operations: FixOperation[] = [
@@ -25,15 +25,15 @@ describe("StoryblokManagementApiClient.applyFixOperations", () => {
         component: "article",
         field: "title",
         changes: {
-          description: "Updated description"
-        }
-      }
+          description: "Updated description",
+        },
+      },
     ];
 
     await client.applyFixOperations(1, operations);
 
     const putCall = calls.find(
-      (call) => call.method === "PUT" && call.pathname === "/v1/spaces/1/components/10"
+      (call) => call.method === "PUT" && call.pathname === "/v1/spaces/1/components/10",
     );
 
     expect(putCall).toBeDefined();
@@ -53,30 +53,30 @@ describe("StoryblokManagementApiClient.applyFixOperations", () => {
     const client = new StoryblokManagementApiClient({
       token: "token",
       fetchImpl,
-      rateLimitMs: 0
+      rateLimitMs: 0,
     });
 
     const operations: FixOperation[] = [
       {
         type: "create-group",
-        name: "Teasers"
+        name: "Teasers",
       },
       {
         type: "assign-group",
         component: "article",
-        group: "Teasers"
-      }
+        group: "Teasers",
+      },
     ];
 
     await client.applyFixOperations(1, operations);
 
     const postCall = calls.find(
-      (call) => call.method === "POST" && call.pathname === "/v1/spaces/1/component_groups/"
+      (call) => call.method === "POST" && call.pathname === "/v1/spaces/1/component_groups/",
     );
     expect(postCall).toBeDefined();
 
     const assignCall = calls.find(
-      (call) => call.method === "PUT" && call.pathname === "/v1/spaces/1/components/10"
+      (call) => call.method === "PUT" && call.pathname === "/v1/spaces/1/components/10",
     );
     expect(assignCall).toBeDefined();
 
@@ -92,7 +92,7 @@ describe("StoryblokManagementApiClient.applyFixOperations", () => {
     const client = new StoryblokManagementApiClient({
       token: "token",
       fetchImpl,
-      rateLimitMs: 0
+      rateLimitMs: 0,
     });
 
     const operations: FixOperation[] = [
@@ -101,15 +101,15 @@ describe("StoryblokManagementApiClient.applyFixOperations", () => {
         datasource: "labels",
         changes: {
           name: "Localized Labels",
-          slug: "localized-labels"
-        }
-      }
+          slug: "localized-labels",
+        },
+      },
     ];
 
     await client.applyFixOperations(1, operations);
 
     const putDatasource = calls.find(
-      (call) => call.method === "PUT" && call.pathname === "/v1/spaces/1/datasources/5"
+      (call) => call.method === "PUT" && call.pathname === "/v1/spaces/1/datasources/5",
     );
 
     expect(putDatasource).toBeDefined();
@@ -126,20 +126,20 @@ describe("StoryblokManagementApiClient.applyFixOperations", () => {
     const client = new StoryblokManagementApiClient({
       token: "token",
       fetchImpl,
-      rateLimitMs: 0
+      rateLimitMs: 0,
     });
 
     const operations: FixOperation[] = [
       {
         type: "delete-component",
-        component: "article"
-      }
+        component: "article",
+      },
     ];
 
     await client.applyFixOperations(1, operations);
 
     const deleteCall = calls.find(
-      (call) => call.method === "DELETE" && call.pathname === "/v1/spaces/1/components/10"
+      (call) => call.method === "DELETE" && call.pathname === "/v1/spaces/1/components/10",
     );
 
     expect(deleteCall).toBeDefined();
@@ -151,40 +151,65 @@ describe("StoryblokManagementApiClient.applyFixOperations", () => {
         {
           id: 77,
           name: "Unused",
-          uuid: "group-77"
-        }
-      ]
+          uuid: "group-77",
+        },
+      ],
     });
     const client = new StoryblokManagementApiClient({
       token: "token",
       fetchImpl,
-      rateLimitMs: 0
+      rateLimitMs: 0,
     });
 
     const operations: FixOperation[] = [
       {
         type: "delete-group",
-        group: "Unused"
-      }
+        group: "Unused",
+      },
     ];
 
     await client.applyFixOperations(1, operations);
 
     const deleteCall = calls.find(
-      (call) => call.method === "DELETE" && call.pathname === "/v1/spaces/1/component_groups/77"
+      (call) => call.method === "DELETE" && call.pathname === "/v1/spaces/1/component_groups/77",
     );
 
     expect(deleteCall).toBeDefined();
+  });
+
+  it("throws structured partial-apply details when a later operation fails", async () => {
+    const { fetchImpl } = createFetchHarness();
+    const client = new StoryblokManagementApiClient({
+      token: "token",
+      fetchImpl,
+      rateLimitMs: 0,
+    });
+
+    await expect(
+      client.applyFixOperations(1, [
+        {
+          type: "create-group",
+          name: "Teasers",
+        },
+        {
+          type: "delete-group",
+          group: "Missing",
+        },
+      ]),
+    ).rejects.toMatchObject({
+      name: "FixOperationApplyError",
+      failedOperationIndex: 1,
+      totalOperations: 2,
+      appliedOperationCount: 1,
+    } satisfies Partial<FixOperationApplyError>);
   });
 });
 
 function createFetchHarness(): {
   fetchImpl: typeof fetch;
   calls: RecordedCall[];
-}
-function createFetchHarness(options?: {
-  componentGroups?: Array<Record<string, unknown>>;
-}): {
+};
+function createFetchHarness(options?: { componentGroups?: Array<Record<string, unknown>> }): {
   fetchImpl: typeof fetch;
   calls: RecordedCall[];
 } {
@@ -205,7 +230,7 @@ function createFetchHarness(options?: {
       method,
       pathname: url.pathname,
       query: url.search,
-      body
+      body,
     });
 
     const key = `${method} ${url.pathname}`;
@@ -220,8 +245,8 @@ function createFetchHarness(options?: {
             schema: {
               title: {
                 type: "text",
-                pos: 0
-              }
+                pos: 0,
+              },
             },
             is_root: true,
             is_nestable: false,
@@ -229,15 +254,15 @@ function createFetchHarness(options?: {
             component_group_name: null,
             preset_ids: [],
             created_at: "",
-            updated_at: ""
-          }
-        ]
+            updated_at: "",
+          },
+        ],
       });
     }
 
     if (key === "GET /v1/spaces/1/component_groups") {
       return jsonResponse({
-        component_groups: options?.componentGroups ?? []
+        component_groups: options?.componentGroups ?? [],
       });
     }
 
@@ -247,15 +272,15 @@ function createFetchHarness(options?: {
           {
             id: 5,
             name: "Labels",
-            slug: "labels"
-          }
-        ]
+            slug: "labels",
+          },
+        ],
       });
     }
 
     if (key === "GET /v1/spaces/1/datasource_entries") {
       return jsonResponse({
-        datasource_entries: []
+        datasource_entries: [],
       });
     }
 
@@ -264,8 +289,8 @@ function createFetchHarness(options?: {
         component_group: {
           id: 99,
           name: "Teasers",
-          uuid: "group-99"
-        }
+          uuid: "group-99",
+        },
       });
     }
 
@@ -290,7 +315,7 @@ function createFetchHarness(options?: {
 
   return {
     fetchImpl,
-    calls
+    calls,
   };
 }
 
@@ -306,7 +331,7 @@ function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
-      "Content-Type": "application/json"
-    }
+      "Content-Type": "application/json",
+    },
   });
 }

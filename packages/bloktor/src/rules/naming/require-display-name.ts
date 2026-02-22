@@ -10,8 +10,8 @@ const requireDisplayNameRule: BloktorRuleDefinition = {
     fixable: "safe",
     docs: {
       description:
-        "Ensures components are clearly named for editors by requiring a display_name value."
-    }
+        "Ensures components are clearly named for editors by requiring a display_name value.",
+    },
   },
   requires: ["components"],
   async check({ components }) {
@@ -27,7 +27,7 @@ const requireDisplayNameRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Component \"${component.name}\" is missing a display name.`,
         target: { type: "component", component: component.name },
-        suggestion: `Set a readable display name for \"${component.name}\".`
+        suggestion: `Set a readable display name for \"${component.name}\".`,
       });
     }
 
@@ -38,7 +38,7 @@ const requireDisplayNameRule: BloktorRuleDefinition = {
       return {
         applied: false,
         description: "Finding target is not a component.",
-        operations: []
+        operations: [],
       };
     }
 
@@ -52,12 +52,12 @@ const requireDisplayNameRule: BloktorRuleDefinition = {
           type: "update-component",
           component: finding.target.component,
           changes: {
-            display_name: displayName
-          }
-        }
-      ]
+            display_name: displayName,
+          },
+        },
+      ],
     };
-  }
+  },
 };
 
 export default requireDisplayNameRule;

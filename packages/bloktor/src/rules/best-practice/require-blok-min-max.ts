@@ -12,8 +12,7 @@ const requireBlokMinMaxRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     fixable: "confirm",
     docs: {
-      description:
-        "Bloks fields should define limits to avoid uncontrolled content structures."
+      description: "Bloks fields should define limits to avoid uncontrolled content structures.",
     },
     schema: [
       {
@@ -23,23 +22,23 @@ const requireBlokMinMaxRule: BloktorRuleDefinition = {
             type: "number",
             minimum: 0,
             maximum: 100,
-            default: 0
+            default: 0,
           },
           defaultMax: {
             type: "number",
             minimum: 1,
             maximum: 100,
-            default: 10
+            default: 10,
           },
           ignoreFields: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -69,7 +68,7 @@ const requireBlokMinMaxRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Bloks field "${fieldPath}" is missing min/max constraints.`,
           target: { type: "field", component: component.name, field: fieldName },
-          suggestion: "Set both minimum and maximum to guide editorial structure."
+          suggestion: "Set both minimum and maximum to guide editorial structure.",
         });
       }
     }
@@ -81,7 +80,7 @@ const requireBlokMinMaxRule: BloktorRuleDefinition = {
       return {
         applied: false,
         description: "Finding target is not a field.",
-        operations: []
+        operations: [],
       };
     }
 
@@ -95,12 +94,12 @@ const requireBlokMinMaxRule: BloktorRuleDefinition = {
           field: finding.target.field,
           changes: {
             minimum: 0,
-            maximum: 10
-          }
-        }
-      ]
+            maximum: 10,
+          },
+        },
+      ],
     };
-  }
+  },
 };
 
 export default requireBlokMinMaxRule;
@@ -109,7 +108,7 @@ function matchesAny(value: string, patterns: string[]): boolean {
   return patterns.some((pattern) =>
     minimatch(value, pattern, {
       dot: true,
-      nocase: false
-    })
+      nocase: false,
+    }),
   );
 }

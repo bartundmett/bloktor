@@ -30,7 +30,7 @@ export async function resolveComponentBaseline(input: {
   const explicitSource = readSourceValue(
     input.options,
     input.settings,
-    input.settingsKey ?? "schemaSource"
+    input.settingsKey ?? "schemaSource",
   );
 
   if (explicitSource) {
@@ -42,7 +42,7 @@ export async function resolveComponentBaseline(input: {
     if (driftTarget.kind === "error") {
       return {
         kind: "error",
-        message: driftTarget.message
+        message: driftTarget.message,
       };
     }
 
@@ -51,12 +51,12 @@ export async function resolveComponentBaseline(input: {
       return {
         kind: "baseline",
         label: `${driftTarget.target.label} (${driftTarget.target.reference.space})`,
-        components
+        components,
       };
     } catch (error) {
       return {
         kind: "error",
-        message: `Unable to load baseline components from "${driftTarget.target.label}" (${driftTarget.target.reference.space}): ${toErrorMessage(error)}`
+        message: `Unable to load baseline components from "${driftTarget.target.label}" (${driftTarget.target.reference.space}): ${toErrorMessage(error)}`,
       };
     }
   }
@@ -69,7 +69,7 @@ export async function resolveComponentBaseline(input: {
     process.cwd(),
     ".bloktor",
     "snapshots",
-    `space-${input.currentSpaceId}.json`
+    `space-${input.currentSpaceId}.json`,
   );
 
   try {
@@ -77,7 +77,7 @@ export async function resolveComponentBaseline(input: {
     return {
       kind: "baseline",
       label: defaultSnapshotPath,
-      components
+      components,
     };
   } catch (error) {
     if (isErrnoCode(error, "ENOENT")) {
@@ -86,7 +86,7 @@ export async function resolveComponentBaseline(input: {
 
     return {
       kind: "error",
-      message: `Unable to load baseline components from ${defaultSnapshotPath}: ${toErrorMessage(error)}`
+      message: `Unable to load baseline components from ${defaultSnapshotPath}: ${toErrorMessage(error)}`,
     };
   }
 }
@@ -94,7 +94,7 @@ export async function resolveComponentBaseline(input: {
 function readSourceValue(
   options: Record<string, unknown>,
   settings: RuleContext["settings"],
-  settingsKey: string
+  settingsKey: string,
 ): string | null {
   const source = asString(options.source);
   if (source) {
@@ -112,7 +112,7 @@ function readSourceValue(
 
 async function loadFromExplicitSource(
   source: string,
-  api: BloktorApiClient
+  api: BloktorApiClient,
 ): Promise<BaselineResolution> {
   const sourceSpaceId = parseSourceSpaceId(source);
   if (sourceSpaceId !== undefined) {
@@ -121,12 +121,12 @@ async function loadFromExplicitSource(
       return {
         kind: "baseline",
         label: `space:${sourceSpaceId}`,
-        components
+        components,
       };
     } catch (error) {
       return {
         kind: "error",
-        message: `Unable to load baseline components from space:${sourceSpaceId}: ${toErrorMessage(error)}`
+        message: `Unable to load baseline components from space:${sourceSpaceId}: ${toErrorMessage(error)}`,
       };
     }
   }
@@ -138,12 +138,12 @@ async function loadFromExplicitSource(
     return {
       kind: "baseline",
       label: absolutePath,
-      components
+      components,
     };
   } catch (error) {
     return {
       kind: "error",
-      message: `Unable to load baseline components from ${absolutePath}: ${toErrorMessage(error)}`
+      message: `Unable to load baseline components from ${absolutePath}: ${toErrorMessage(error)}`,
     };
   }
 }

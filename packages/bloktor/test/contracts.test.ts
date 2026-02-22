@@ -7,7 +7,7 @@ import {
   OUTPUT_SCHEMA_VERSION,
   SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
   SNAPSHOT_LIST_OUTPUT_SCHEMA,
-  SNAPSHOT_WRITE_OUTPUT_SCHEMA
+  SNAPSHOT_WRITE_OUTPUT_SCHEMA,
 } from "../src/core/contracts.js";
 
 describe("output contracts", () => {
@@ -22,7 +22,7 @@ describe("output contracts", () => {
       DIFF_REPORT_OUTPUT_SCHEMA,
       SNAPSHOT_WRITE_OUTPUT_SCHEMA,
       SNAPSHOT_LIST_OUTPUT_SCHEMA,
-      SNAPSHOT_INSPECT_OUTPUT_SCHEMA
+      SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
     ];
 
     for (const schema of schemas) {

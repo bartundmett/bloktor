@@ -11,7 +11,7 @@ import type {
   LoadedConfig,
   ResolvedBloktorConfig,
   RuleSetting,
-  RunCheckOptions
+  RunCheckOptions,
 } from "./types.js";
 
 const DEFAULT_CONFIG_FILES = [
@@ -19,7 +19,7 @@ const DEFAULT_CONFIG_FILES = [
   "bloktor.config.mjs",
   "bloktor.config.js",
   "bloktor.config.cjs",
-  ".bloktorrc.json"
+  ".bloktorrc.json",
 ];
 
 const DEFAULT_REGION = "eu";
@@ -44,13 +44,13 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Loade
           space: options.spaceId,
           region: options.region,
           token: options.token,
-          rules: options.ruleOverrides
-        })
+          rules: options.ruleOverrides,
+        }),
       };
     }
 
     throw new Error(
-      `No Bloktor config found in ${cwd}. Expected one of: ${DEFAULT_CONFIG_FILES.join(", ")}.`
+      `No Bloktor config found in ${cwd}. Expected one of: ${DEFAULT_CONFIG_FILES.join(", ")}.`,
     );
   }
 
@@ -59,12 +59,12 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Loade
 
   const mergedFromFile = flatConfigs.reduce<BloktorConfig>(
     (acc, current) => mergeConfigs(acc, current),
-    {}
+    {},
   );
 
   if (configPath.endsWith(".json") && hasPlugins(mergedFromFile)) {
     throw new Error(
-      "Plugin imports are not supported in .bloktorrc.json. Use bloktor.config.js/ts for plugins."
+      "Plugin imports are not supported in .bloktorrc.json. Use bloktor.config.js/ts for plugins.",
     );
   }
 
@@ -72,12 +72,12 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Loade
     space: options.spaceId,
     region: options.region,
     token: options.token,
-    rules: options.ruleOverrides
+    rules: options.ruleOverrides,
   });
 
   return {
     path: configPath,
-    config: normalizeConfig(withCliOverrides)
+    config: normalizeConfig(withCliOverrides),
   };
 }
 
@@ -90,7 +90,7 @@ export function normalizeConfig(config: BloktorConfig): ResolvedBloktorConfig {
     rules: config.rules ?? {},
     settings: config.settings ?? {},
     ignore: unique(config.ignore ?? []),
-    compareWith: config.compareWith ?? {}
+    compareWith: config.compareWith ?? {},
   };
 }
 
@@ -101,18 +101,18 @@ export function mergeConfigs(base: BloktorConfig, next: BloktorConfig): BloktorC
     token: next.token ?? base.token,
     plugins: {
       ...(base.plugins ?? {}),
-      ...(next.plugins ?? {})
+      ...(next.plugins ?? {}),
     },
     rules: {
       ...(base.rules ?? {}),
-      ...(next.rules ?? {})
+      ...(next.rules ?? {}),
     },
     settings: mergePlainObject(base.settings, next.settings),
     ignore: unique([...(base.ignore ?? []), ...(next.ignore ?? [])]),
     compareWith: {
       ...(base.compareWith ?? {}),
-      ...(next.compareWith ?? {})
-    }
+      ...(next.compareWith ?? {}),
+    },
   };
 }
 
@@ -126,9 +126,7 @@ export function parseInlineRuleOverride(input: string): Record<string, RuleSetti
   const level = rawLevel.trim();
 
   if (!["off", "warn", "error", "0", "1", "2"].includes(level)) {
-    throw new Error(
-      `Invalid rule level "${rawLevel}" for ${ruleId}. Use off|warn|error|0|1|2.`
-    );
+    throw new Error(`Invalid rule level "${rawLevel}" for ${ruleId}. Use off|warn|error|0|1|2.`);
   }
 
   if (level === "0" || level === "1" || level === "2") {
@@ -166,7 +164,7 @@ async function loadConfigFile(configPath: string): Promise<BloktorConfigInput> {
 
 async function loadConfigFileInternal(
   configPath: string,
-  stack: Set<string>
+  stack: Set<string>,
 ): Promise<BloktorConfigInput> {
   if (stack.has(configPath)) {
     throw new Error(`Detected circular config extends chain involving ${configPath}.`);
@@ -197,7 +195,7 @@ async function loadConfigFileInternal(
 async function resolveJsonConfigExtends(
   input: unknown,
   baseDir: string,
-  stack: Set<string>
+  stack: Set<string>,
 ): Promise<BloktorConfig> {
   if (!isPlainObject(input)) {
     throw new Error("Config file must export an object or an array of objects.");
@@ -229,7 +227,7 @@ async function resolveJsonConfigExtends(
 async function resolveJsonExtendEntry(
   entry: unknown,
   baseDir: string,
-  stack: Set<string>
+  stack: Set<string>,
 ): Promise<BloktorConfigInput> {
   if (typeof entry === "string") {
     return resolveJsonExtendString(entry, baseDir, stack);
@@ -256,7 +254,7 @@ async function resolveJsonExtendEntry(
 async function resolveJsonExtendString(
   rawSpecifier: string,
   baseDir: string,
-  stack: Set<string>
+  stack: Set<string>,
 ): Promise<BloktorConfigInput> {
   const specifier = rawSpecifier.trim();
   if (!specifier) {
@@ -278,7 +276,7 @@ async function resolveJsonExtendString(
     resolvedPath = jiti.resolve(specifier);
   } catch {
     const fallbackJiti = createJiti(resolve(process.cwd(), "__bloktor-resolver__.js"), {
-      interopDefault: true
+      interopDefault: true,
     });
     resolvedPath = fallbackJiti.resolve(specifier);
   }
@@ -338,7 +336,7 @@ function flattenConfigInternal(input: BloktorConfigInput, stack: Set<object>): B
 
 function mergePlainObject(
   base: Record<string, unknown> | undefined,
-  next: Record<string, unknown> | undefined
+  next: Record<string, unknown> | undefined,
 ): Record<string, unknown> {
   if (!base && !next) {
     return {};

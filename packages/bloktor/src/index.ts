@@ -1,4 +1,11 @@
-export { defineConfig, loadConfig, mergeConfigs, normalizeConfig, parseInlineRuleOverride } from "./core/config.js";
+export {
+  defineConfig,
+  loadConfig,
+  mergeConfigs,
+  normalizeConfig,
+  parseInlineRuleOverride,
+} from "./core/config.js";
+export { redactSecrets, sanitizeErrorMessage } from "./core/redact.js";
 export {
   CHECK_REPORT_OUTPUT_SCHEMA,
   DIAGNOSE_REPORT_OUTPUT_SCHEMA,
@@ -6,7 +13,7 @@ export {
   OUTPUT_SCHEMA_VERSION,
   SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
   SNAPSHOT_LIST_OUTPUT_SCHEMA,
-  SNAPSHOT_WRITE_OUTPUT_SCHEMA
+  SNAPSHOT_WRITE_OUTPUT_SCHEMA,
 } from "./core/contracts.js";
 export { buildRuleCatalog, resolveActiveRules, runEngine } from "./core/engine.js";
 export {
@@ -17,7 +24,7 @@ export {
   runSnapshot,
   runSnapshotInspect,
   runSnapshotList,
-  writeInitConfig
+  writeInitConfig,
 } from "./core/runner.js";
 export type { BuiltInPresetName } from "./core/runner.js";
 export { compareComponentSchemas } from "./diff/comparator.js";
@@ -89,5 +96,5 @@ export type {
   SpaceRole,
   SpaceReference,
   StorySummary,
-  Workflow
+  Workflow,
 } from "./core/types.js";

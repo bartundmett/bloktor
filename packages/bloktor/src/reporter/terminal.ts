@@ -24,7 +24,7 @@ export function formatTerminalReport(result: RunCheckResult): string {
   }
 
   lines.push(
-    `Summary: ${result.counts.error} error(s), ${result.counts.warn} warning(s), ${result.counts.info} info.`
+    `Summary: ${result.counts.error} error(s), ${result.counts.warn} warning(s), ${result.counts.info} info.`,
   );
 
   return lines.join("\n").trimEnd();

@@ -12,8 +12,7 @@ const noGenericNamesRule: BloktorRuleDefinition = {
     category: "naming",
     defaultSeverity: "warn",
     docs: {
-      description:
-        "Discourages generic component keys so schemas communicate purpose directly."
+      description: "Discourages generic component keys so schemas communicate purpose directly.",
     },
     schema: [
       {
@@ -22,22 +21,26 @@ const noGenericNamesRule: BloktorRuleDefinition = {
           blocked: {
             type: "array",
             items: { type: "string" },
-            default: DEFAULT_BLOCKED_NAMES
+            default: DEFAULT_BLOCKED_NAMES,
           },
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
     const blockedList = toStringArray(options.blocked);
-    const blocked = new Set((blockedList.length > 0 ? blockedList : DEFAULT_BLOCKED_NAMES).map((name) => name.toLowerCase()));
+    const blocked = new Set(
+      (blockedList.length > 0 ? blockedList : DEFAULT_BLOCKED_NAMES).map((name) =>
+        name.toLowerCase(),
+      ),
+    );
     const ignoreComponents = toStringArray(options.ignoreComponents);
 
     const findings: Finding[] = [];
@@ -56,12 +59,12 @@ const noGenericNamesRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Component \"${component.name}\" uses a generic name.`,
         target: { type: "component", component: component.name },
-        suggestion: "Rename this component to a domain-specific, descriptive name."
+        suggestion: "Rename this component to a domain-specific, descriptive name.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default noGenericNamesRule;

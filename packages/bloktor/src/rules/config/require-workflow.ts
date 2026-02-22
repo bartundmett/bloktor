@@ -9,8 +9,8 @@ const requireWorkflowRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "Encourages teams to use explicit workflows for review and publishing quality control."
-    }
+        "Encourages teams to use explicit workflows for review and publishing quality control.",
+    },
   },
   requires: ["workflows"],
   async check({ workflows }) {
@@ -24,10 +24,10 @@ const requireWorkflowRule: BloktorRuleDefinition = {
         severity: "warn",
         message: "No custom workflow configured for this space.",
         target: { type: "space" },
-        suggestion: "Define at least one workflow to support editorial review stages."
-      }
+        suggestion: "Define at least one workflow to support editorial review stages.",
+      },
     ];
-  }
+  },
 };
 
 export default requireWorkflowRule;

@@ -1,10 +1,4 @@
-export type RuleCategory =
-  | "schema"
-  | "hierarchy"
-  | "naming"
-  | "config"
-  | "best-practice"
-  | "drift";
+export type RuleCategory = "schema" | "hierarchy" | "naming" | "config" | "best-practice" | "drift";
 
 export type RuleLevel = "off" | "warn" | "error" | 0 | 1 | 2;
 export type FindingSeverity = "error" | "warn" | "info";

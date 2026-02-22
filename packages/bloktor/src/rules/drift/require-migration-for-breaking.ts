@@ -3,7 +3,7 @@ import { constants as fsConstants } from "node:fs";
 import { resolve } from "node:path";
 
 import { compareComponentSchemas } from "../../diff/comparator.js";
-import type { BloktorRuleDefinition, Finding } from "../../core/types.js";
+import type { BloktorRuleDefinition } from "../../core/types.js";
 
 import { resolveComponentBaseline } from "./component-baseline.js";
 
@@ -15,8 +15,7 @@ const requireMigrationForBreakingRule: BloktorRuleDefinition = {
     category: "drift",
     defaultSeverity: "error",
     docs: {
-      description:
-        "Checks whether breaking schema drift is accompanied by migration files."
+      description: "Checks whether breaking schema drift is accompanied by migration files.",
     },
     schema: [
       {
@@ -26,11 +25,11 @@ const requireMigrationForBreakingRule: BloktorRuleDefinition = {
           target: { type: "string" },
           space: { type: "integer", minimum: 1 },
           migrationsDir: { type: "string", default: "bloktor-migrations" },
-          includeProbablyBreaking: { type: "boolean", default: true }
+          includeProbablyBreaking: { type: "boolean", default: true },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ space, components, api, options, settings, compareWith }) {
@@ -44,7 +43,7 @@ const requireMigrationForBreakingRule: BloktorRuleDefinition = {
       settings,
       compareWith,
       currentSpaceId: space.id,
-      settingsKey: "schemaSource"
+      settingsKey: "schemaSource",
     });
 
     if (baseline.kind === "skip") {
@@ -58,8 +57,8 @@ const requireMigrationForBreakingRule: BloktorRuleDefinition = {
           severity: "error",
           message: baseline.message,
           target: { type: "space" },
-          suggestion: "Set rule option source (file path or space:<id>) or configure compareWith."
-        }
+          suggestion: "Set rule option source (file path or space:<id>) or configure compareWith.",
+        },
       ];
     }
 
@@ -92,17 +91,17 @@ const requireMigrationForBreakingRule: BloktorRuleDefinition = {
         severity: "error",
         message: `Detected ${breakingChanges.length} breaking schema drift change(s) vs "${baseline.label}" but found no migration files in ${migrationsDir}.`,
         target: { type: "space" },
-        suggestion: "Create and commit a migration script before applying breaking schema changes."
-      }
+        suggestion: "Create and commit a migration script before applying breaking schema changes.",
+      },
     ];
-  }
+  },
 };
 
 export default requireMigrationForBreakingRule;
 
 function resolveMigrationsDir(
   options: Record<string, unknown>,
-  settings: Record<string, unknown>
+  settings: Record<string, unknown>,
 ): string {
   const optionDir = asString(options.migrationsDir);
   if (optionDir) {

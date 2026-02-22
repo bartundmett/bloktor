@@ -20,7 +20,7 @@ afterEach(async () => {
   await Promise.all(
     tempDirs.map(async (dir) => {
       await rm(dir, { recursive: true, force: true });
-    })
+    }),
   );
   tempDirs.length = 0;
 });
@@ -32,7 +32,7 @@ describe("create-config command", () => {
 
     await handleCreateConfigCommand({
       name: "bloktor-config-acme",
-      outDir
+      outDir,
     });
 
     await expectFile(outDir, "package.json");
@@ -55,7 +55,7 @@ describe("create-config command", () => {
     await handleCreateConfigCommand({
       name: "bloktor-config-acme",
       preset: "strict",
-      outDir
+      outDir,
     });
 
     const packageJson = await readFile(join(outDir, "package.json"), "utf8");
@@ -73,16 +73,16 @@ describe("create-config command", () => {
     await expect(
       handleCreateConfigCommand({
         name: "bloktor-config-acme",
-        outDir
-      })
+        outDir,
+      }),
     ).rejects.toThrow("Refusing to overwrite existing file");
 
     await expect(
       handleCreateConfigCommand({
         name: "bloktor-config-acme",
         outDir,
-        force: true
-      })
+        force: true,
+      }),
     ).resolves.toBeUndefined();
   });
 });

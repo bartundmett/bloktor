@@ -23,7 +23,7 @@ export async function handleDiagnoseCommand(options: DiagnoseCommandOptions): Pr
     region: options.region,
     token: options.token,
     ruleOverrides,
-    failOn
+    failOn,
   });
 
   if (options.format === "json") {
@@ -37,18 +37,18 @@ export async function handleDiagnoseCommand(options: DiagnoseCommandOptions): Pr
 
 function formatTerminalDiagnose(
   result: Awaited<ReturnType<typeof diagnose>>,
-  findingLimit: number
+  findingLimit: number,
 ): string {
   const lines: string[] = [];
 
   lines.push(`Bloktor diagnose for ${result.space.name} (${result.space.id})`);
   lines.push(`Score: ${result.score.score} (${result.score.label})`);
   lines.push(
-    `Summary: ${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.info} info (${result.summary.total} total) | active rules ${result.summary.activeRules}`
+    `Summary: ${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.info} info (${result.summary.total} total) | active rules ${result.summary.activeRules}`,
   );
   lines.push(`Fail policy: ${result.failOn} (exit ${result.exitCode})`);
   lines.push(
-    `Baseline cache: ${result.baselineCache.path} (${result.baselineCache.exists ? "found" : "missing"})`
+    `Baseline cache: ${result.baselineCache.path} (${result.baselineCache.exists ? "found" : "missing"})`,
   );
 
   if (result.findings.length === 0) {
@@ -62,7 +62,7 @@ function formatTerminalDiagnose(
   lines.push(`Top findings (${shown.length}/${result.findings.length}):`);
   for (const finding of shown) {
     lines.push(
-      `- [${finding.severity}] ${finding.ruleId} @ ${formatTarget(finding.target)}: ${finding.message}`
+      `- [${finding.severity}] ${finding.ruleId} @ ${formatTarget(finding.target)}: ${finding.message}`,
     );
   }
 

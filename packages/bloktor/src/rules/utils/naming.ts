@@ -1,16 +1,12 @@
 import { minimatch } from "minimatch";
 
-export type NamingConvention =
-  | "snake_case"
-  | "kebab-case"
-  | "camelCase"
-  | "PascalCase";
+export type NamingConvention = "snake_case" | "kebab-case" | "camelCase" | "PascalCase";
 
 const CONVENTION_REGEX: Record<NamingConvention, RegExp> = {
   snake_case: /^[a-z][a-z0-9_]*$/,
   "kebab-case": /^[a-z][a-z0-9-]*$/,
   camelCase: /^[a-z][a-zA-Z0-9]*$/,
-  PascalCase: /^[A-Z][a-zA-Z0-9]*$/
+  PascalCase: /^[A-Z][a-zA-Z0-9]*$/,
 };
 
 export function matchesNamingConvention(value: string, convention: NamingConvention): boolean {
@@ -38,7 +34,7 @@ export function isIgnored(name: string, patterns: string[]): boolean {
   return patterns.some((pattern) =>
     minimatch(name, pattern, {
       dot: true,
-      nocase: false
-    })
+      nocase: false,
+    }),
   );
 }

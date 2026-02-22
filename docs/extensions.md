@@ -182,4 +182,4 @@ export default defineConfig({
 - config package names: `bloktor-config-<name>` or `@scope/bloktor-config-<name>`
 - publish with `npm publish --dry-run` before real release
 
-For deeper internals and design rationale, see [PLUGINS.md](../PLUGINS.md).
+For internal concept-level background, see [concept docs](../concept/).

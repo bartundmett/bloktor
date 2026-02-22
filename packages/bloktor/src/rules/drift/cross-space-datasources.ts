@@ -11,7 +11,7 @@ const crossSpaceDatasourcesRule: BloktorRuleDefinition = {
     defaultSeverity: "error",
     docs: {
       description:
-        "Compares datasource definitions and entry sets against a configured reference space."
+        "Compares datasource definitions and entry sets against a configured reference space.",
     },
     schema: [
       {
@@ -19,11 +19,11 @@ const crossSpaceDatasourcesRule: BloktorRuleDefinition = {
         properties: {
           target: { type: "string" },
           space: { type: "integer", minimum: 1 },
-          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 }
+          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["datasources"],
   async check({ datasources, api, options, compareWith }) {
@@ -41,8 +41,8 @@ const crossSpaceDatasourcesRule: BloktorRuleDefinition = {
           severity: "error",
           message: targetResult.message,
           target: { type: "space" },
-          suggestion: "Define config.compareWith or pass rule options with a space id."
-        }
+          suggestion: "Define config.compareWith or pass rule options with a space id.",
+        },
       ];
     }
 
@@ -52,7 +52,7 @@ const crossSpaceDatasourcesRule: BloktorRuleDefinition = {
       const sourceDatasources = await api.getDatasources(target.reference.space);
       const findings = compareDatasources(sourceDatasources, datasources ?? [], {
         ruleId: RULE_ID,
-        label: `${target.label} (${target.reference.space})`
+        label: `${target.label} (${target.reference.space})`,
       });
 
       if (findings.length <= maxFindings) {
@@ -66,8 +66,8 @@ const crossSpaceDatasourcesRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Datasource drift output capped at ${maxFindings} findings.`,
           target: { type: "space" },
-          suggestion: "Increase maxFindings in rule options to inspect full drift output."
-        }
+          suggestion: "Increase maxFindings in rule options to inspect full drift output.",
+        },
       ];
     } catch (error) {
       return [
@@ -75,11 +75,11 @@ const crossSpaceDatasourcesRule: BloktorRuleDefinition = {
           ruleId: RULE_ID,
           severity: "error",
           message: `Unable to compare datasources against "${target.label}" (${target.reference.space}): ${toErrorMessage(error)}`,
-          target: { type: "space" }
-        }
+          target: { type: "space" },
+        },
       ];
     }
-  }
+  },
 };
 
 export default crossSpaceDatasourcesRule;
@@ -90,12 +90,16 @@ function compareDatasources(
   context: {
     ruleId: string;
     label: string;
-  }
+  },
 ): Finding[] {
   const findings: Finding[] = [];
 
-  const sourceByKey = new Map(sourceDatasources.map((datasource) => [datasourceKey(datasource), datasource]));
-  const targetByKey = new Map(targetDatasources.map((datasource) => [datasourceKey(datasource), datasource]));
+  const sourceByKey = new Map(
+    sourceDatasources.map((datasource) => [datasourceKey(datasource), datasource]),
+  );
+  const targetByKey = new Map(
+    targetDatasources.map((datasource) => [datasourceKey(datasource), datasource]),
+  );
 
   for (const [key, source] of sourceByKey) {
     const target = targetByKey.get(key);
@@ -107,7 +111,8 @@ function compareDatasources(
         severity: "warn",
         message: `Datasource "${source.name}" exists in reference "${context.label}" but is missing in the current space.`,
         target: datasourceTarget,
-        suggestion: "Add the missing datasource or intentionally remove it from the reference space."
+        suggestion:
+          "Add the missing datasource or intentionally remove it from the reference space.",
       });
       continue;
     }
@@ -120,12 +125,16 @@ function compareDatasources(
         severity: "warn",
         message: `Datasource "${source.name}" dimensions differ from reference "${context.label}".`,
         target: datasourceTarget,
-        suggestion: "Align datasource dimensions across spaces."
+        suggestion: "Align datasource dimensions across spaces.",
       });
     }
 
-    const sourceEntries = new Set((source.entries ?? []).map((entry) => datasourceEntryKey(entry.value, entry.dimension_value)));
-    const targetEntries = new Set((target.entries ?? []).map((entry) => datasourceEntryKey(entry.value, entry.dimension_value)));
+    const sourceEntries = new Set(
+      (source.entries ?? []).map((entry) => datasourceEntryKey(entry.value, entry.dimension_value)),
+    );
+    const targetEntries = new Set(
+      (target.entries ?? []).map((entry) => datasourceEntryKey(entry.value, entry.dimension_value)),
+    );
 
     const missingEntries = [...sourceEntries].filter((entry) => !targetEntries.has(entry));
     if (missingEntries.length > 0) {
@@ -134,7 +143,7 @@ function compareDatasources(
         severity: "warn",
         message: `Datasource "${source.name}" is missing ${missingEntries.length} reference entries.`,
         target: datasourceTarget,
-        suggestion: "Sync datasource entries from the reference space."
+        suggestion: "Sync datasource entries from the reference space.",
       });
     }
 
@@ -145,7 +154,7 @@ function compareDatasources(
         severity: "info",
         message: `Datasource "${source.name}" has ${extraEntries.length} additional entries not found in reference "${context.label}".`,
         target: datasourceTarget,
-        suggestion: "Review whether these extra entries are intentional."
+        suggestion: "Review whether these extra entries are intentional.",
       });
     }
   }
@@ -160,7 +169,7 @@ function compareDatasources(
       severity: "info",
       message: `Datasource "${target.name}" exists only in the current space (not in reference "${context.label}").`,
       target: { type: "datasource", datasource: target.name },
-      suggestion: "Add this datasource to the reference space if it should be shared."
+      suggestion: "Add this datasource to the reference space if it should be shared.",
     });
   }
 
@@ -181,11 +190,7 @@ function datasourceEntryKey(value: string, dimensionValue: string | undefined): 
 }
 
 function normalizeStringSet(items: string[]): Set<string> {
-  return new Set(
-    items
-      .map((item) => item.trim().toLowerCase())
-      .filter((item) => item.length > 0)
-  );
+  return new Set(items.map((item) => item.trim().toLowerCase()).filter((item) => item.length > 0));
 }
 
 function setEquals<T>(left: Set<T>, right: Set<T>): boolean {

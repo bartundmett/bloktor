@@ -3,12 +3,18 @@ import { resolve } from "node:path";
 
 import { DIAGNOSE_REPORT_OUTPUT_SCHEMA, OUTPUT_SCHEMA_VERSION } from "../core/contracts.js";
 import { runCheck } from "../core/runner.js";
-import type { DiagnoseResult, FailPolicy, FindingSeverity, HealthScore, RunCheckOptions } from "../core/types.js";
+import type {
+  DiagnoseResult,
+  FailPolicy,
+  FindingSeverity,
+  HealthScore,
+  RunCheckOptions,
+} from "../core/types.js";
 
 const SCORE_PENALTY = {
   error: 20,
   warn: 8,
-  info: 2
+  info: 2,
 } as const;
 
 export interface DiagnoseOptions extends RunCheckOptions {
@@ -18,7 +24,7 @@ export interface DiagnoseOptions extends RunCheckOptions {
 export async function diagnose(options: DiagnoseOptions = {}): Promise<DiagnoseResult> {
   const result = await runCheck({
     ...options,
-    includeDataSnapshot: true
+    includeDataSnapshot: true,
   });
   const data = result.data;
   const total = result.counts.error + result.counts.warn + result.counts.info;
@@ -37,7 +43,7 @@ export async function diagnose(options: DiagnoseOptions = {}): Promise<DiagnoseR
       warnings: result.counts.warn,
       info: result.counts.info,
       total,
-      activeRules: result.activeRules.length
+      activeRules: result.activeRules.length,
     },
     findings: result.findings,
     counts: result.counts,
@@ -52,15 +58,15 @@ export async function diagnose(options: DiagnoseOptions = {}): Promise<DiagnoseR
     stories: data?.stories,
     baselineCache: {
       path: baselineCachePath,
-      exists: existsSync(baselineCachePath)
+      exists: existsSync(baselineCachePath),
     },
-    configPath: result.configPath
+    configPath: result.configPath,
   };
 }
 
 export function evaluateFailPolicy(
   counts: Record<FindingSeverity, number>,
-  failOn: FailPolicy
+  failOn: FailPolicy,
 ): number {
   if (failOn === "none") {
     return 0;

@@ -12,7 +12,7 @@ const noTextForRichtextRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "Long-form editorial fields often benefit from richtext formatting rather than plain text."
+        "Long-form editorial fields often benefit from richtext formatting rather than plain text.",
     },
     schema: [
       {
@@ -21,17 +21,17 @@ const noTextForRichtextRule: BloktorRuleDefinition = {
           candidates: {
             type: "array",
             items: { type: "string" },
-            default: TEXT_CANDIDATE_NAMES
+            default: TEXT_CANDIDATE_NAMES,
           },
           ignoreFields: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -55,7 +55,9 @@ const noTextForRichtextRule: BloktorRuleDefinition = {
         }
 
         const lowerFieldName = fieldName.toLowerCase();
-        const isCandidate = candidates.some((candidate) => lowerFieldName.includes(candidate.toLowerCase()));
+        const isCandidate = candidates.some((candidate) =>
+          lowerFieldName.includes(candidate.toLowerCase()),
+        );
         const isLong = typeof field.max_length !== "number" || field.max_length > 400;
 
         if (!isCandidate || !isLong) {
@@ -67,13 +69,13 @@ const noTextForRichtextRule: BloktorRuleDefinition = {
           severity: "info",
           message: `Field "${fieldPath}" may be better modeled as richtext.`,
           target: { type: "field", component: component.name, field: fieldName },
-          suggestion: "Consider switching to richtext for formatting flexibility."
+          suggestion: "Consider switching to richtext for formatting flexibility.",
         });
       }
     }
 
     return findings;
-  }
+  },
 };
 
 export default noTextForRichtextRule;

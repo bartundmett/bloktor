@@ -13,7 +13,7 @@ const schemaGitSyncRule: BloktorRuleDefinition = {
     defaultSeverity: "error",
     docs: {
       description:
-        "Compares current components against a baseline from local snapshot or compareWith target."
+        "Compares current components against a baseline from local snapshot or compareWith target.",
     },
     schema: [
       {
@@ -23,11 +23,11 @@ const schemaGitSyncRule: BloktorRuleDefinition = {
           target: { type: "string" },
           space: { type: "integer", minimum: 1 },
           includeSafe: { type: "boolean", default: false },
-          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 }
+          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ space, components, api, options, settings, compareWith }) {
@@ -39,7 +39,7 @@ const schemaGitSyncRule: BloktorRuleDefinition = {
       settings,
       compareWith,
       currentSpaceId: space.id,
-      settingsKey: "schemaSource"
+      settingsKey: "schemaSource",
     });
 
     if (baseline.kind === "skip") {
@@ -53,8 +53,8 @@ const schemaGitSyncRule: BloktorRuleDefinition = {
           severity: "error",
           message: baseline.message,
           target: { type: "space" },
-          suggestion: "Set rule option source (file path or space:<id>) or configure compareWith."
-        }
+          suggestion: "Set rule option source (file path or space:<id>) or configure compareWith.",
+        },
       ];
     }
 
@@ -71,7 +71,7 @@ const schemaGitSyncRule: BloktorRuleDefinition = {
         severity: severityFromClassification(change.classification),
         message: `Schema drift vs "${baseline.label}": ${change.message}`,
         target: targetForDiffChange(change),
-        suggestion: suggestionForClassification(change.classification)
+        suggestion: suggestionForClassification(change.classification),
       });
 
       if (findings.length >= maxFindings) {
@@ -80,14 +80,14 @@ const schemaGitSyncRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Schema drift output capped at ${maxFindings} findings.`,
           target: { type: "space" },
-          suggestion: "Increase maxFindings in rule options to inspect full drift output."
+          suggestion: "Increase maxFindings in rule options to inspect full drift output.",
         });
         break;
       }
     }
 
     return findings;
-  }
+  },
 };
 
 export default schemaGitSyncRule;

@@ -1,7 +1,7 @@
 import { builtInPlugin } from "bloktor";
 
 const strict = builtInPlugin.configs?.strict ?? {
-  rules: {}
+  rules: {},
 };
 
 export default strict;

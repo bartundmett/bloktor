@@ -3,14 +3,14 @@ import type {
   DiffClassification,
   FieldDefinition,
   SchemaDiffChange,
-  SchemaDiffResult
+  SchemaDiffResult,
 } from "../core/types.js";
 
 import { classifyFieldEvolution } from "./classifier.js";
 
 export function compareComponentSchemas(
   sourceComponents: Component[],
-  targetComponents: Component[]
+  targetComponents: Component[],
 ): SchemaDiffResult {
   const changes: SchemaDiffChange[] = [];
 
@@ -26,7 +26,7 @@ export function compareComponentSchemas(
         classification: "breaking",
         component: name,
         message: `Component \"${name}\" was removed.`,
-        from: summarizeComponent(sourceComponent)
+        from: summarizeComponent(sourceComponent),
       });
       continue;
     }
@@ -38,7 +38,7 @@ export function compareComponentSchemas(
         component: name,
         from: sourceComponent.display_name ?? "",
         to: targetComponent.display_name ?? "",
-        message: `Component \"${name}\" display name changed.`
+        message: `Component \"${name}\" display name changed.`,
       });
     }
 
@@ -55,20 +55,20 @@ export function compareComponentSchemas(
       classification: "safe",
       component: name,
       to: summarizeComponent(targetComponent),
-      message: `Component \"${name}\" was added.`
+      message: `Component \"${name}\" was added.`,
     });
   }
 
   return {
     changes,
-    counts: countDiffChanges(changes)
+    counts: countDiffChanges(changes),
   };
 }
 
 function compareFields(
   componentName: string,
   sourceSchema: Record<string, FieldDefinition>,
-  targetSchema: Record<string, FieldDefinition>
+  targetSchema: Record<string, FieldDefinition>,
 ): SchemaDiffChange[] {
   const changes: SchemaDiffChange[] = [];
 
@@ -90,7 +90,7 @@ function compareFields(
       field: pair.to,
       from: pair.from,
       to: pair.to,
-      message: `Field \"${componentName}.${pair.from}\" was renamed to \"${pair.to}\" (heuristic).`
+      message: `Field \"${componentName}.${pair.from}\" was renamed to \"${pair.to}\" (heuristic).`,
     });
   }
 
@@ -105,7 +105,7 @@ function compareFields(
       component: componentName,
       field: fieldName,
       from: sourceSchema[fieldName],
-      message: `Field \"${componentName}.${fieldName}\" was removed.`
+      message: `Field \"${componentName}.${fieldName}\" was removed.`,
     });
   }
 
@@ -120,7 +120,7 @@ function compareFields(
       component: componentName,
       field: fieldName,
       to: targetSchema[fieldName],
-      message: `Field \"${componentName}.${fieldName}\" was added.`
+      message: `Field \"${componentName}.${fieldName}\" was added.`,
     });
   }
 
@@ -142,7 +142,7 @@ function detectRenamedFields(
   sourceSchema: Record<string, FieldDefinition>,
   targetSchema: Record<string, FieldDefinition>,
   removedFields: string[],
-  addedFields: string[]
+  addedFields: string[],
 ): Array<{ from: string; to: string }> {
   const pairs: Array<{ from: string; to: string }> = [];
   const usedTargets = new Set<string>();
@@ -174,12 +174,14 @@ function detectRenamedFields(
   return pairs;
 }
 
-function summarizeComponent(component: Component): Pick<Component, "name" | "display_name" | "is_root" | "is_nestable"> {
+function summarizeComponent(
+  component: Component,
+): Pick<Component, "name" | "display_name" | "is_root" | "is_nestable"> {
   return {
     name: component.name,
     display_name: component.display_name,
     is_root: component.is_root,
-    is_nestable: component.is_nestable
+    is_nestable: component.is_nestable,
   };
 }
 
@@ -188,7 +190,7 @@ function countDiffChanges(changes: SchemaDiffChange[]): Record<DiffClassificatio
     breaking: 0,
     "probably-breaking": 0,
     warning: 0,
-    safe: 0
+    safe: 0,
   };
 
   for (const change of changes) {

@@ -12,7 +12,7 @@ const requireBlokGroupRule: BloktorRuleDefinition = {
     fixable: "safe",
     docs: {
       description:
-        "Grouping components improves editor orientation and long-term schema maintainability."
+        "Grouping components improves editor orientation and long-term schema maintainability.",
     },
     schema: [
       {
@@ -21,16 +21,16 @@ const requireBlokGroupRule: BloktorRuleDefinition = {
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
+            default: [],
           },
           defaultGroup: {
             type: "string",
-            default: DEFAULT_GROUP
-          }
+            default: DEFAULT_GROUP,
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -51,7 +51,7 @@ const requireBlokGroupRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Component "${component.name}" is not assigned to a component group.`,
         target: { type: "component", component: component.name },
-        suggestion: "Assign the component to a meaningful group for editor navigation."
+        suggestion: "Assign the component to a meaningful group for editor navigation.",
       });
     }
 
@@ -62,7 +62,7 @@ const requireBlokGroupRule: BloktorRuleDefinition = {
       return {
         applied: false,
         description: "Finding target is not a component.",
-        operations: []
+        operations: [],
       };
     }
 
@@ -74,11 +74,11 @@ const requireBlokGroupRule: BloktorRuleDefinition = {
         {
           type: "assign-group",
           component: finding.target.component,
-          group: DEFAULT_GROUP
-        }
-      ]
+          group: DEFAULT_GROUP,
+        },
+      ],
     };
-  }
+  },
 };
 
 export default requireBlokGroupRule;

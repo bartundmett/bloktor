@@ -29,9 +29,7 @@ describe("writeInitConfig", () => {
     const cwd = await mkdtemp(join(tmpdir(), "bloktor-init-unknown-"));
 
     await expect(
-      writeInitConfig(cwd, "custom" as unknown as "recommended" | "strict")
-    ).rejects.toThrow(
-      /unknown built-in preset/i
-    );
+      writeInitConfig(cwd, "custom" as unknown as "recommended" | "strict"),
+    ).rejects.toThrow(/unknown built-in preset/i);
   });
 });

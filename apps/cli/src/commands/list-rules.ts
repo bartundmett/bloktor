@@ -28,7 +28,7 @@ export async function handleListRulesCommand(options: ListRulesCommandOptions): 
     lines.push(
       `- ${rule.id} [${rule.category}] default=${rule.defaultSeverity}${
         rule.fixable ? ` fixable=${rule.fixable}` : ""
-      } source=${rule.source}${plugin}${configured}`
+      } source=${rule.source}${plugin}${configured}`,
     );
   }
 

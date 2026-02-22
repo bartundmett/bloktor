@@ -23,6 +23,6 @@ This repository is a monorepo with shared core logic for:
 ## Related references
 
 - [Root README](../README.md): monorepo and package overview
-- [Plugin system deep dive](../PLUGINS.md): extended architecture notes
-- [Output contracts](../CONTRACTS.md): machine-readable schema compatibility policy
-- [Release process](../RELEASING.md): publish and release workflows
+- [Output contracts](./CONTRACTS.md): machine-readable schema compatibility policy
+- [Release process](./RELEASING.md): publish and release workflows
+- [Concept docs (internal)](../concept/): working notes and vision artifacts

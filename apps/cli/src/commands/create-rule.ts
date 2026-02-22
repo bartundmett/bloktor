@@ -10,7 +10,7 @@ const RULE_CATEGORIES: RuleCategory[] = [
   "naming",
   "config",
   "best-practice",
-  "drift"
+  "drift",
 ];
 
 export interface CreateRuleCommandOptions {
@@ -34,7 +34,7 @@ export async function handleCreateRuleCommand(options: CreateRuleCommandOptions)
 
   if (!options.force && (existsSync(ruleFile) || existsSync(testFile))) {
     throw new Error(
-      `Rule files already exist (${ruleFile} or ${testFile}). Use --force to overwrite.`
+      `Rule files already exist (${ruleFile} or ${testFile}). Use --force to overwrite.`,
     );
   }
 

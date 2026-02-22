@@ -14,10 +14,12 @@ export interface CreatePluginCommandOptions {
   force?: boolean;
 }
 
-export async function handleCreatePluginCommand(options: CreatePluginCommandOptions): Promise<void> {
+export async function handleCreatePluginCommand(
+  options: CreatePluginCommandOptions,
+): Promise<void> {
   if (!options.name) {
     throw new Error(
-      "--name is required. Example: --name bloktor-plugin-example or --name @scope/bloktor-plugin-example"
+      "--name is required. Example: --name bloktor-plugin-example or --name @scope/bloktor-plugin-example",
     );
   }
 
@@ -36,13 +38,15 @@ export async function handleCreatePluginCommand(options: CreatePluginCommandOpti
     resolve(outDir, "tsconfig.json"),
     resolve(outDir, "index.ts"),
     resolve(outDir, "rules", `${ruleName}.ts`),
-    resolve(outDir, "tests", `${ruleName}.test.ts`)
+    resolve(outDir, "tests", `${ruleName}.test.ts`),
   ];
 
   if (!options.force) {
     const existing = files.find((filePath) => existsSync(filePath));
     if (existing) {
-      throw new Error(`Refusing to overwrite existing file: ${existing}. Use --force to overwrite.`);
+      throw new Error(
+        `Refusing to overwrite existing file: ${existing}. Use --force to overwrite.`,
+      );
     }
   }
 
@@ -53,20 +57,28 @@ export async function handleCreatePluginCommand(options: CreatePluginCommandOpti
   await mkdir(resolve(outDir, "tests"), { recursive: true });
 
   await Promise.all([
-    writeFile(resolve(outDir, "package.json"), renderPackageJson(parsedName.packageName, namespace), "utf8"),
-    writeFile(resolve(outDir, "README.md"), renderReadme(parsedName.packageName, namespace, ruleName), "utf8"),
+    writeFile(
+      resolve(outDir, "package.json"),
+      renderPackageJson(parsedName.packageName, namespace),
+      "utf8",
+    ),
+    writeFile(
+      resolve(outDir, "README.md"),
+      renderReadme(parsedName.packageName, namespace, ruleName),
+      "utf8",
+    ),
     writeFile(resolve(outDir, "tsconfig.json"), renderTsconfig(), "utf8"),
     writeFile(
       resolve(outDir, "index.ts"),
       renderIndexTemplate(parsedName.packageName, namespace, ruleName, importName),
-      "utf8"
+      "utf8",
     ),
     writeFile(resolve(outDir, "rules", `${ruleName}.ts`), renderRuleTemplate(ruleId), "utf8"),
     writeFile(
       resolve(outDir, "tests", `${ruleName}.test.ts`),
       renderTestTemplate(ruleName, ruleId),
-      "utf8"
-    )
+      "utf8",
+    ),
   ]);
 
   console.log(`Created plugin scaffold in ${outDir}`);
@@ -91,7 +103,7 @@ function parsePluginPackageName(input: string): ParsedPluginPackageName {
 
   if (!PACKAGE_NAME_PATTERN.test(packageName)) {
     throw new Error(
-      "Invalid plugin package name. Use lowercase npm package syntax, e.g. bloktor-plugin-example."
+      "Invalid plugin package name. Use lowercase npm package syntax, e.g. bloktor-plugin-example.",
     );
   }
 
@@ -102,21 +114,21 @@ function parsePluginPackageName(input: string): ParsedPluginPackageName {
 
   if (!unscoped.startsWith(PLUGIN_PACKAGE_PREFIX)) {
     throw new Error(
-      `Package name must start with "${PLUGIN_PACKAGE_PREFIX}" (or "@scope/${PLUGIN_PACKAGE_PREFIX}...").`
+      `Package name must start with "${PLUGIN_PACKAGE_PREFIX}" (or "@scope/${PLUGIN_PACKAGE_PREFIX}...").`,
     );
   }
 
   const namespace = unscoped.slice(PLUGIN_PACKAGE_PREFIX.length);
   if (!namespace || !SEGMENT_PATTERN.test(namespace)) {
     throw new Error(
-      `Package suffix after "${PLUGIN_PACKAGE_PREFIX}" must use lowercase letters, numbers, and dashes.`
+      `Package suffix after "${PLUGIN_PACKAGE_PREFIX}" must use lowercase letters, numbers, and dashes.`,
     );
   }
 
   return {
     packageName,
     defaultDirectory: unscoped,
-    defaultNamespace: namespace
+    defaultNamespace: namespace,
   };
 }
 
@@ -152,17 +164,17 @@ function renderPackageJson(packageName: string, namespace: string): string {
       build: "tsc -p tsconfig.json",
       test: "vitest run",
       typecheck: "tsc -p tsconfig.json --noEmit",
-      clean: "rm -rf dist tsconfig.tsbuildinfo"
+      clean: "rm -rf dist tsconfig.tsbuildinfo",
     },
     keywords: ["bloktor", "bloktorplugin", namespace],
     peerDependencies: {
-      bloktor: ">=0.1.0"
+      bloktor: ">=0.1.0",
     },
     devDependencies: {
       bloktor: "^0.1.0",
       typescript: "^5.8.3",
-      vitest: "^3.2.4"
-    }
+      vitest: "^3.2.4",
+    },
   };
 
   return `${JSON.stringify(content, null, 2)}\n`;
@@ -177,9 +189,9 @@ function renderTsconfig(): string {
       declaration: true,
       outDir: "dist",
       strict: true,
-      skipLibCheck: true
+      skipLibCheck: true,
     },
-    include: ["index.ts", "rules/**/*.ts", "tests/**/*.ts"]
+    include: ["index.ts", "rules/**/*.ts", "tests/**/*.ts"],
   };
 
   return `${JSON.stringify(content, null, 2)}\n`;
@@ -189,7 +201,7 @@ function renderIndexTemplate(
   packageName: string,
   namespace: string,
   ruleName: string,
-  importName: string
+  importName: string,
 ): string {
   return `import type { BloktorPlugin } from "bloktor";
 

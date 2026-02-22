@@ -25,9 +25,9 @@ describe("phase 1 built-in rules", () => {
         components: [
           component("page", { is_root: true, schema: { body: bloks(["teaser"]) } }),
           component("teaser"),
-          component("orphan")
-        ]
-      })
+          component("orphan"),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -37,8 +37,10 @@ describe("phase 1 built-in rules", () => {
   it("detects unconstrained bloks fields", async () => {
     const findings = await noUntypedBloksRule.check(
       context({
-        components: [component("page", { is_root: true, schema: { body: { type: "bloks", pos: 0 } } })]
-      })
+        components: [
+          component("page", { is_root: true, schema: { body: { type: "bloks", pos: 0 } } }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -51,10 +53,10 @@ describe("phase 1 built-in rules", () => {
         components: [
           component("page", {
             is_root: true,
-            schema: { legacy_body: { type: "markdown", pos: 0 } }
-          })
-        ]
-      })
+            schema: { legacy_body: { type: "markdown", pos: 0 } },
+          }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -70,12 +72,12 @@ describe("phase 1 built-in rules", () => {
             schema: {
               a: text(),
               b: text(),
-              c: text()
-            }
-          })
+              c: text(),
+            },
+          }),
         ],
-        options: { max: 2 }
-      })
+        options: { max: 2 },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -88,10 +90,10 @@ describe("phase 1 built-in rules", () => {
         components: [
           component("a", { schema: { title: text() } }),
           component("b", { schema: { title: text() } }),
-          component("c", { schema: { title: text() } })
+          component("c", { schema: { title: text() } }),
         ],
-        options: { minOccurrences: 3 }
-      })
+        options: { minOccurrences: 3 },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -103,9 +105,9 @@ describe("phase 1 built-in rules", () => {
       context({
         components: [
           component("a", { is_root: true, schema: { body: bloks(["b"]) } }),
-          component("b", { schema: { body: bloks(["a"]) } })
-        ]
-      })
+          component("b", { schema: { body: bloks(["a"]) } }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -118,10 +120,10 @@ describe("phase 1 built-in rules", () => {
         components: [
           component("a", { is_root: true, schema: { body: bloks(["b"]) } }),
           component("b", { schema: { body: bloks(["c"]) } }),
-          component("c")
+          component("c"),
         ],
-        options: { max: 1 }
-      })
+        options: { max: 1 },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -131,8 +133,11 @@ describe("phase 1 built-in rules", () => {
   it("detects isolated nestable components", async () => {
     const findings = await noIsolatedNestablesRule.check(
       context({
-        components: [component("page", { is_root: true }), component("teaser", { is_nestable: true })]
-      })
+        components: [
+          component("page", { is_root: true }),
+          component("teaser", { is_nestable: true }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -143,8 +148,8 @@ describe("phase 1 built-in rules", () => {
     const findings = await componentConventionRule.check(
       context({
         components: [component("hero-banner", { is_root: true })],
-        options: { convention: "snake_case" }
-      })
+        options: { convention: "snake_case" },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -157,11 +162,11 @@ describe("phase 1 built-in rules", () => {
         components: [
           component("page", {
             is_root: true,
-            schema: { heroTitle: text() }
-          })
+            schema: { heroTitle: text() },
+          }),
         ],
-        options: { convention: "snake_case" }
-      })
+        options: { convention: "snake_case" },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -171,8 +176,8 @@ describe("phase 1 built-in rules", () => {
   it("warns on generic component names", async () => {
     const findings = await noGenericNamesRule.check(
       context({
-        components: [component("content", { is_root: true })]
-      })
+        components: [component("content", { is_root: true })],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -193,17 +198,17 @@ describe("phase 1 built-in rules", () => {
           schema: {
             body: {
               ...bloks(["teaser"]),
-              description: "Main body"
-            }
-          }
+              description: "Main body",
+            },
+          },
         }),
         component("teaser", {
           display_name: "Teaser",
           schema: {
-            title: { ...text(), description: "Title" }
-          }
-        })
-      ])
+            title: { ...text(), description: "Title" },
+          },
+        }),
+      ]),
     });
 
     expect(result.activeRules.length).toBeGreaterThanOrEqual(39);
@@ -224,14 +229,14 @@ function context(input: {
       languages: [{ code: "en" }],
       defaultLanguage: "en",
       hasMultiLanguage: false,
-      plan: "enterprise"
+      plan: "enterprise",
     },
     components: input.components,
     componentGroups: [],
     options: input.options ?? {},
     api: apiClient(input.components),
     settings: {},
-    compareWith: {}
+    compareWith: {},
   };
 }
 
@@ -245,7 +250,7 @@ function apiClient(components: Component[]): BloktorApiClient {
         languages: [{ code: "en" }],
         defaultLanguage: "en",
         hasMultiLanguage: false,
-        plan: "enterprise"
+        plan: "enterprise",
       };
     },
     async getComponents() {
@@ -268,7 +273,7 @@ function apiClient(components: Component[]): BloktorApiClient {
     },
     async getStories() {
       return [];
-    }
+    },
   };
 }
 
@@ -284,7 +289,7 @@ function component(name: string, overrides: Partial<Component> = {}): Component 
     component_group_name: overrides.component_group_name ?? null,
     preset_ids: overrides.preset_ids ?? [],
     created_at: overrides.created_at ?? "",
-    updated_at: overrides.updated_at ?? ""
+    updated_at: overrides.updated_at ?? "",
   };
 }
 
@@ -292,13 +297,13 @@ function bloks(componentWhitelist: string[]) {
   return {
     type: "bloks",
     pos: 0,
-    component_whitelist: componentWhitelist
+    component_whitelist: componentWhitelist,
   };
 }
 
 function text() {
   return {
     type: "text",
-    pos: 0
+    pos: 0,
   };
 }

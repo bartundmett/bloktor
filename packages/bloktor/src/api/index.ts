@@ -6,5 +6,5 @@ export type {
   DiagnoseSummary,
   FailPolicy,
   HealthScore,
-  HealthScoreLabel
+  HealthScoreLabel,
 } from "../core/types.js";

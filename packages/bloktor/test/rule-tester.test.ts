@@ -13,11 +13,11 @@ describe("RuleTester", () => {
         {
           name: "article",
           schema: {
-            body: { type: "richtext", pos: 0, description: "Article body" }
-          }
-        }
-      ]
-    }
+            body: { type: "richtext", pos: 0, description: "Article body" },
+          },
+        },
+      ],
+    },
   ]);
 
   tester.invalid([
@@ -27,11 +27,11 @@ describe("RuleTester", () => {
         {
           name: "article",
           schema: {
-            body: { type: "richtext", pos: 0 }
-          }
-        }
+            body: { type: "richtext", pos: 0 },
+          },
+        },
       ],
-      expectedFindings: [{ message: /missing a description/i, severity: "warn" }]
-    }
+      expectedFindings: [{ message: /missing a description/i, severity: "warn" }],
+    },
   ]);
 });

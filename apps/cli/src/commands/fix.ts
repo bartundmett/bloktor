@@ -2,7 +2,12 @@ import { confirm, intro, isCancel, note, outro, select } from "@clack/prompts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { runCheck, runFix, StoryblokManagementApiClient } from "@bloktor/core";
+import {
+  runCheck,
+  runFix,
+  sanitizeErrorMessage,
+  StoryblokManagementApiClient,
+} from "@bloktor/core";
 import type { Finding, FixKind, FixResult, ResolvedRule } from "@bloktor/core";
 
 export interface FixCommandOptions {
@@ -34,7 +39,7 @@ export async function handleFixCommand(options: FixCommandOptions): Promise<numb
     token: options.token,
     dryRun,
     yes: options.yes,
-    migrationsDir: options.migrationsDir
+    migrationsDir: options.migrationsDir,
   });
 
   if (options.format === "json") {
@@ -53,7 +58,7 @@ export async function handleFixCommand(options: FixCommandOptions): Promise<numb
 async function runInteractiveFix(
   options: FixCommandOptions,
   dryRun: boolean,
-  spaceId: number | undefined
+  spaceId: number | undefined,
 ): Promise<number> {
   intro(`Bloktor fix (${dryRun ? "dry-run" : "apply"})`);
 
@@ -61,13 +66,13 @@ async function runInteractiveFix(
     configPath: options.config,
     spaceId,
     region: options.region,
-    token: options.token
+    token: options.token,
   });
 
   const token = resolveToken(options.token, checkResult.config.token);
   const writeClient = new StoryblokManagementApiClient({
     token,
-    region: options.region ?? checkResult.config.region
+    region: options.region ?? checkResult.config.region,
   });
 
   const ruleById = new Map(checkResult.activeRules.map((rule) => [rule.id, rule]));
@@ -95,7 +100,7 @@ async function runInteractiveFix(
       skipped.push({
         finding,
         fixKind: rule.definition.meta.fixable,
-        reason: `Ignored in this session (${ignorePattern}).`
+        reason: `Ignored in this session (${ignorePattern}).`,
       });
       continue;
     }
@@ -106,13 +111,13 @@ async function runInteractiveFix(
         api: writeClient,
         space: checkResult.space,
         dryRun: true,
-        confirm: async () => false
+        confirm: async () => false,
       });
     } catch (error) {
       skipped.push({
         finding,
         fixKind: rule.definition.meta.fixable,
-        reason: `Failed to build fix preview: ${errorMessage(error)}`
+        reason: `Failed to build fix preview: ${errorMessage(error)}`,
       });
       continue;
     }
@@ -122,17 +127,17 @@ async function runInteractiveFix(
       options: [
         {
           value: "apply",
-          label: dryRun ? "Plan this fix (dry-run)" : "Apply this fix"
+          label: dryRun ? "Plan this fix (dry-run)" : "Apply this fix",
         },
         {
           value: "skip",
-          label: "Skip"
+          label: "Skip",
         },
         {
           value: "ignore",
-          label: `Ignore ${ignorePattern}`
-        }
-      ]
+          label: `Ignore ${ignorePattern}`,
+        },
+      ],
     });
 
     if (isCancel(decision)) {
@@ -144,7 +149,7 @@ async function runInteractiveFix(
       skipped.push({
         finding,
         fixKind: rule.definition.meta.fixable,
-        reason: "Skipped by user."
+        reason: "Skipped by user.",
       });
       continue;
     }
@@ -154,7 +159,7 @@ async function runInteractiveFix(
       skipped.push({
         finding,
         fixKind: rule.definition.meta.fixable,
-        reason: `Ignored in session (${ignorePattern}).`
+        reason: `Ignored in session (${ignorePattern}).`,
       });
       continue;
     }
@@ -163,7 +168,7 @@ async function runInteractiveFix(
       dryRun || rule.definition.meta.fixable !== "confirm" || options.yes
         ? "yes"
         : await confirmWithCancel(
-            `Apply confirm fix for ${finding.ruleId} @ ${formatFindingTarget(finding)}?`
+            `Apply confirm fix for ${finding.ruleId} @ ${formatFindingTarget(finding)}?`,
           );
 
     if (confirmationResult === "cancel") {
@@ -175,7 +180,7 @@ async function runInteractiveFix(
       skipped.push({
         finding,
         fixKind: rule.definition.meta.fixable,
-        reason: "Confirmation declined."
+        reason: "Confirmation declined.",
       });
       continue;
     }
@@ -184,7 +189,7 @@ async function runInteractiveFix(
       planned.push({
         finding,
         fixKind: rule.definition.meta.fixable,
-        result: preview
+        result: preview,
       });
       continue;
     }
@@ -195,7 +200,7 @@ async function runInteractiveFix(
           skipped.push({
             finding,
             fixKind: "migration",
-            reason: "Migration fix did not return a migrationScript."
+            reason: "Migration fix did not return a migrationScript.",
           });
           continue;
         }
@@ -203,13 +208,13 @@ async function runInteractiveFix(
         const migrationFile = await writeMigrationScript(
           options.migrationsDir ?? "bloktor-migrations",
           preview.migrationScript.filename,
-          preview.migrationScript.content
+          preview.migrationScript.content,
         );
         migrationFiles.push(migrationFile);
         planned.push({
           finding,
           fixKind: "migration",
-          result: preview
+          result: preview,
         });
         continue;
       }
@@ -219,7 +224,7 @@ async function runInteractiveFix(
         applied.push({
           finding,
           fixKind: rule.definition.meta.fixable,
-          result: preview
+          result: preview,
         });
         continue;
       }
@@ -228,7 +233,7 @@ async function runInteractiveFix(
         applied.push({
           finding,
           fixKind: rule.definition.meta.fixable,
-          result: preview
+          result: preview,
         });
         continue;
       }
@@ -236,21 +241,18 @@ async function runInteractiveFix(
       skipped.push({
         finding,
         fixKind: rule.definition.meta.fixable,
-        reason: "Fix returned no operations to apply."
+        reason: "Fix returned no operations to apply.",
       });
     } catch (error) {
       skipped.push({
         finding,
         fixKind: rule.definition.meta.fixable,
-        reason: `Fix application failed: ${errorMessage(error)}`
+        reason: `Fix application failed: ${errorMessage(error)}`,
       });
     }
   }
 
-  const persistedIgnore = await maybePersistIgnores(
-    checkResult.configPath,
-    [...ignoredPatterns]
-  );
+  const persistedIgnore = await maybePersistIgnores(checkResult.configPath, [...ignoredPatterns]);
 
   const summary = formatInteractiveSummary({
     spaceName: checkResult.space.name,
@@ -262,7 +264,7 @@ async function runInteractiveFix(
     applied,
     skipped,
     migrationFiles,
-    persistedIgnore
+    persistedIgnore,
   });
 
   note(summary, "Fix Summary");
@@ -281,7 +283,7 @@ function formatTerminalFix(result: Awaited<ReturnType<typeof runFix>>): string {
   lines.push(`Bloktor fix for space ${result.space.name} (${result.space.id})`);
   lines.push(`Mode: ${result.dryRun ? "dry-run" : "apply"}`);
   lines.push(
-    `Findings: ${result.totalFindings} total, ${result.fixableFindings} fixable | planned ${result.plannedCount}, applied ${result.appliedCount}, skipped ${result.skippedCount}`
+    `Findings: ${result.totalFindings} total, ${result.fixableFindings} fixable | planned ${result.plannedCount}, applied ${result.appliedCount}, skipped ${result.skippedCount}`,
   );
 
   if (result.migrationFiles.length > 0) {
@@ -297,7 +299,7 @@ function formatTerminalFix(result: Awaited<ReturnType<typeof runFix>>): string {
 
     for (const item of result.planned) {
       lines.push(
-        `- [${item.status}] ${item.fixKind} ${item.finding.ruleId}: ${item.result.description}`
+        `- [${item.status}] ${item.fixKind} ${item.finding.ruleId}: ${item.result.description}`,
       );
     }
   }
@@ -308,7 +310,7 @@ function formatTerminalFix(result: Awaited<ReturnType<typeof runFix>>): string {
 
     for (const item of result.skipped) {
       lines.push(
-        `- ${item.fixKind} ${item.finding.ruleId}: ${item.reason ?? item.result.description}`
+        `- ${item.fixKind} ${item.finding.ruleId}: ${item.reason ?? item.result.description}`,
       );
     }
   }
@@ -336,11 +338,9 @@ function formatInteractiveSummary(input: {
   const lines: string[] = [];
   lines.push(`Space: ${input.spaceName} (${input.spaceId})`);
   lines.push(`Mode: ${input.dryRun ? "dry-run" : "apply"}`);
+  lines.push(`Findings: ${input.totalFindings} total, ${input.fixableFindings} fixable`);
   lines.push(
-    `Findings: ${input.totalFindings} total, ${input.fixableFindings} fixable`
-  );
-  lines.push(
-    `Results: ${input.applied.length} applied, ${input.planned.length} planned, ${input.skipped.length} skipped`
+    `Results: ${input.applied.length} applied, ${input.planned.length} planned, ${input.skipped.length} skipped`,
   );
 
   if (input.migrationFiles.length > 0) {
@@ -382,10 +382,7 @@ function parseOptionalNumber(value: string | undefined): number | undefined {
   return parsed;
 }
 
-function isFindingFixable(
-  finding: Finding,
-  ruleById: Map<string, ResolvedRule>
-): boolean {
+function isFindingFixable(finding: Finding, ruleById: Map<string, ResolvedRule>): boolean {
   const rule = ruleById.get(finding.ruleId);
   return Boolean(rule?.definition.meta.fixable && rule.definition.fix);
 }
@@ -404,14 +401,11 @@ function shouldRunInteractive(options: FixCommandOptions): boolean {
 
 function resolveToken(cliToken: string | undefined, configToken: string | undefined): string {
   const token =
-    cliToken ??
-    configToken ??
-    process.env.STORYBLOK_OAUTH_TOKEN ??
-    process.env.STORYBLOK_TOKEN;
+    cliToken ?? configToken ?? process.env.STORYBLOK_OAUTH_TOKEN ?? process.env.STORYBLOK_TOKEN;
 
   if (!token) {
     throw new Error(
-      "Missing Storyblok management token. Set --token, config token, or STORYBLOK_OAUTH_TOKEN."
+      "Missing Storyblok management token. Set --token, config token, or STORYBLOK_OAUTH_TOKEN.",
     );
   }
 
@@ -452,12 +446,10 @@ function toIgnorePattern(finding: Finding): string {
   }
 }
 
-async function confirmWithCancel(
-  message: string
-): Promise<"yes" | "no" | "cancel"> {
+async function confirmWithCancel(message: string): Promise<"yes" | "no" | "cancel"> {
   const accepted = await confirm({
     message,
-    initialValue: false
+    initialValue: false,
   });
 
   if (isCancel(accepted)) {
@@ -469,7 +461,7 @@ async function confirmWithCancel(
 
 async function maybePersistIgnores(
   configPath: string | null,
-  patterns: string[]
+  patterns: string[],
 ): Promise<"persisted" | "manual" | "none"> {
   if (patterns.length === 0 || !configPath) {
     return "none";
@@ -477,7 +469,7 @@ async function maybePersistIgnores(
 
   const confirmed = await confirm({
     message: `Persist ${patterns.length} ignored pattern(s) to config?`,
-    initialValue: true
+    initialValue: true,
   });
 
   if (isCancel(confirmed) || !confirmed) {
@@ -503,7 +495,7 @@ async function maybePersistIgnores(
 async function writeMigrationScript(
   migrationsDir: string,
   filename: string,
-  content: string
+  content: string,
 ): Promise<string> {
   const root = resolve(process.cwd(), migrationsDir);
   await mkdir(root, { recursive: true });
@@ -516,5 +508,8 @@ async function writeMigrationScript(
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return sanitizeErrorMessage(error, [
+    process.env.STORYBLOK_OAUTH_TOKEN,
+    process.env.STORYBLOK_TOKEN,
+  ]);
 }

@@ -11,7 +11,7 @@ const noOrphanBloksRule: BloktorRuleDefinition = {
     fixable: "confirm",
     docs: {
       description:
-        "Flags components that cannot be reached through root schemas or bloks references."
+        "Flags components that cannot be reached through root schemas or bloks references.",
     },
     schema: [
       {
@@ -20,12 +20,12 @@ const noOrphanBloksRule: BloktorRuleDefinition = {
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -52,12 +52,12 @@ const noOrphanBloksRule: BloktorRuleDefinition = {
         message: `Component \"${component.name}\" is not root and is not referenced by any bloks field.`,
         target: { type: "component", component: component.name },
         suggestion:
-          "Either reference this component from a bloks whitelist, mark it as root, or remove it."
+          "Either reference this component from a bloks whitelist, mark it as root, or remove it.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default noOrphanBloksRule;

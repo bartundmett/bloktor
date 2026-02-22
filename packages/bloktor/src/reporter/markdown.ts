@@ -12,7 +12,7 @@ export function formatMarkdownReport(result: RunCheckResult): string {
     "## Findings",
     "",
     "| Severity | Rule | Target | Message |",
-    "|---|---|---|---|"
+    "|---|---|---|---|",
   ];
 
   for (const finding of result.findings) {
@@ -27,7 +27,9 @@ export function formatMarkdownReport(result: RunCheckResult): string {
               ? finding.target.datasource
               : "space";
 
-    lines.push(`| ${finding.severity} | ${finding.ruleId} | ${target} | ${escapePipe(finding.message)} |`);
+    lines.push(
+      `| ${finding.severity} | ${finding.ruleId} | ${target} | ${escapePipe(finding.message)} |`,
+    );
   }
 
   return lines.join("\n");

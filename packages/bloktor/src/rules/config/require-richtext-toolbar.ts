@@ -13,7 +13,7 @@ const requireRichtextToolbarRule: BloktorRuleDefinition = {
     fixable: "confirm",
     docs: {
       description:
-        "Richtext fields should use curated toolbar options instead of unrestricted defaults."
+        "Richtext fields should use curated toolbar options instead of unrestricted defaults.",
     },
     schema: [
       {
@@ -22,12 +22,12 @@ const requireRichtextToolbarRule: BloktorRuleDefinition = {
           ignoreFields: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -54,7 +54,7 @@ const requireRichtextToolbarRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Richtext field \"${fieldPath}\" has no curated toolbar configured.`,
           target: { type: "field", component: component.name, field: fieldName },
-          suggestion: "Enable custom_toolbar and define a toolbar option list."
+          suggestion: "Enable custom_toolbar and define a toolbar option list.",
         });
       }
     }
@@ -66,7 +66,7 @@ const requireRichtextToolbarRule: BloktorRuleDefinition = {
       return {
         applied: false,
         description: "Finding target is not a field.",
-        operations: []
+        operations: [],
       };
     }
 
@@ -80,12 +80,12 @@ const requireRichtextToolbarRule: BloktorRuleDefinition = {
           field: finding.target.field,
           changes: {
             custom_toolbar: true,
-            toolbar: ["bold", "italic", "link", "heading", "bullet_list", "ordered_list", "image"]
-          }
-        }
-      ]
+            toolbar: ["bold", "italic", "link", "heading", "bullet_list", "ordered_list", "image"],
+          },
+        },
+      ],
     };
-  }
+  },
 };
 
 export default requireRichtextToolbarRule;
@@ -94,7 +94,7 @@ function matchesAny(value: string, patterns: string[]): boolean {
   return patterns.some((pattern) =>
     minimatch(value, pattern, {
       dot: true,
-      nocase: false
-    })
+      nocase: false,
+    }),
   );
 }

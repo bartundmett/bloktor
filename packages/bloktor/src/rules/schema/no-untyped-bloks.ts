@@ -13,7 +13,7 @@ const noUntypedBloksRule: BloktorRuleDefinition = {
     fixable: "confirm",
     docs: {
       description:
-        "Prevents unconstrained bloks fields by requiring component or component-group whitelists."
+        "Prevents unconstrained bloks fields by requiring component or component-group whitelists.",
     },
     schema: [
       {
@@ -22,17 +22,17 @@ const noUntypedBloksRule: BloktorRuleDefinition = {
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
+            default: [],
           },
           ignoreFields: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -64,13 +64,14 @@ const noUntypedBloksRule: BloktorRuleDefinition = {
           severity: "error",
           message: `Bloks field \"${fieldPath}\" has no component whitelist.`,
           target: { type: "field", component: component.name, field: fieldName },
-          suggestion: "Set component_whitelist or component_group_whitelist to constrain insertable components."
+          suggestion:
+            "Set component_whitelist or component_group_whitelist to constrain insertable components.",
         });
       }
     }
 
     return findings;
-  }
+  },
 };
 
 export default noUntypedBloksRule;
@@ -79,7 +80,7 @@ function matchesAny(value: string, patterns: string[]): boolean {
   return patterns.some((pattern) =>
     minimatch(value, pattern, {
       dot: true,
-      nocase: false
-    })
+      nocase: false,
+    }),
   );
 }

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { BloktorApiClient, Component, ComponentGroup, RuleContext } from "../src/core/types.js";
+import type {
+  BloktorApiClient,
+  Component,
+  ComponentGroup,
+  RuleContext,
+} from "../src/core/types.js";
 import groupRelatedFieldsRule from "../src/rules/best-practice/group-related-fields.js";
 import noDuplicateDisplayNamesRule from "../src/rules/best-practice/no-duplicate-display-names.js";
 import noEmptyGroupsRule from "../src/rules/best-practice/no-empty-groups.js";
@@ -17,9 +22,9 @@ describe("best-practice rules", () => {
       context({
         components: [
           component("page", { is_root: true }),
-          component("hero", { component_group_name: "Marketing", component_group_uuid: "group-1" })
-        ]
-      })
+          component("hero", { component_group_name: "Marketing", component_group_uuid: "group-1" }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -29,24 +34,26 @@ describe("best-practice rules", () => {
   it("detects empty component groups", async () => {
     const findings = await noEmptyGroupsRule.check(
       context({
-        components: [component("page", { component_group_name: "Pages", component_group_uuid: "group-1" })],
+        components: [
+          component("page", { component_group_name: "Pages", component_group_uuid: "group-1" }),
+        ],
         componentGroups: [
           {
             id: 1,
             uuid: "group-1",
             name: "Pages",
             parent_id: null,
-            parent_uuid: null
+            parent_uuid: null,
           },
           {
             id: 2,
             uuid: "group-2",
             name: "Unused",
             parent_id: null,
-            parent_uuid: null
-          }
-        ]
-      })
+            parent_uuid: null,
+          },
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -56,12 +63,12 @@ describe("best-practice rules", () => {
       api: apiClient([]),
       space: baseSpace(),
       dryRun: true,
-      confirm: async () => true
+      confirm: async () => true,
     });
 
     expect(fix?.operations[0]).toEqual({
       type: "delete-group",
-      group: "Unused"
+      group: "Unused",
     });
   });
 
@@ -70,9 +77,9 @@ describe("best-practice rules", () => {
       context({
         components: [
           component("hero_banner", { display_name: "Hero Banner" }),
-          component("hero_small", { display_name: "Hero Banner" })
-        ]
-      })
+          component("hero_small", { display_name: "Hero Banner" }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(2);
@@ -81,7 +88,7 @@ describe("best-practice rules", () => {
       api: apiClient([]),
       space: baseSpace(),
       dryRun: true,
-      confirm: async () => true
+      confirm: async () => true,
     });
 
     expect(fix?.operations[0]?.type).toBe("update-component");
@@ -95,12 +102,12 @@ describe("best-practice rules", () => {
             schema: {
               title: text(),
               subtitle: text(),
-              teaser: text()
-            }
-          })
+              teaser: text(),
+            },
+          }),
         ],
-        options: { minFields: 3 }
-      })
+        options: { minFields: 3 },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -113,11 +120,11 @@ describe("best-practice rules", () => {
         components: [
           component("page", {
             schema: {
-              body: bloks(["teaser"])
-            }
-          })
-        ]
-      })
+              body: bloks(["teaser"]),
+            },
+          }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -126,7 +133,7 @@ describe("best-practice rules", () => {
       api: apiClient([]),
       space: baseSpace(),
       dryRun: true,
-      confirm: async () => true
+      confirm: async () => true,
     });
 
     expect(fix?.operations[0]).toEqual({
@@ -135,16 +142,16 @@ describe("best-practice rules", () => {
       field: "body",
       changes: {
         minimum: 0,
-        maximum: 10
-      }
+        maximum: 10,
+      },
     });
   });
 
   it("flags single-field wrapper components", async () => {
     const findings = await noSingleFieldBloksRule.check(
       context({
-        components: [component("teaser", { is_nestable: true, schema: { title: text() } })]
-      })
+        components: [component("teaser", { is_nestable: true, schema: { title: text() } })],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -157,10 +164,10 @@ describe("best-practice rules", () => {
         components: [
           component("page", { is_root: true, schema: { body: bloks(["cta"]) } }),
           component("article", { is_root: true, schema: { body: bloks(["cta"]) } }),
-          component("cta", { is_nestable: false })
+          component("cta", { is_nestable: false }),
         ],
-        options: { minReferences: 2 }
-      })
+        options: { minReferences: 2 },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -174,11 +181,11 @@ describe("best-practice rules", () => {
         components: [
           component("article", {
             schema: {
-              body: { type: "textarea", pos: 0 }
-            }
-          })
-        ]
-      })
+              body: { type: "textarea", pos: 0 },
+            },
+          }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -194,12 +201,12 @@ describe("best-practice rules", () => {
             schema: {
               seo_title: text(),
               seo_description: text(),
-              body: text()
-            }
-          })
+              body: text(),
+            },
+          }),
         ],
-        options: { minPrefixFields: 2 }
-      })
+        options: { minPrefixFields: 2 },
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -219,7 +226,7 @@ function context(input: {
     options: input.options ?? {},
     api: apiClient(input.components, input.componentGroups ?? []),
     settings: {},
-    compareWith: {}
+    compareWith: {},
   };
 }
 
@@ -231,13 +238,13 @@ function baseSpace() {
     languages: [{ code: "en" }],
     defaultLanguage: "en",
     hasMultiLanguage: false,
-    plan: "enterprise"
+    plan: "enterprise",
   };
 }
 
 function apiClient(
   components: Component[],
-  componentGroups: ComponentGroup[] = []
+  componentGroups: ComponentGroup[] = [],
 ): BloktorApiClient {
   return {
     async getSpace() {
@@ -263,7 +270,7 @@ function apiClient(
     },
     async getStories() {
       return [];
-    }
+    },
   };
 }
 
@@ -279,7 +286,7 @@ function component(name: string, overrides: Partial<Component> = {}): Component 
     component_group_name: overrides.component_group_name ?? null,
     preset_ids: overrides.preset_ids ?? [],
     created_at: overrides.created_at ?? "",
-    updated_at: overrides.updated_at ?? ""
+    updated_at: overrides.updated_at ?? "",
   };
 }
 
@@ -287,13 +294,13 @@ function bloks(componentWhitelist: string[]) {
   return {
     type: "bloks",
     pos: 0,
-    component_whitelist: componentWhitelist
+    component_whitelist: componentWhitelist,
   };
 }
 
 function text() {
   return {
     type: "text",
-    pos: 0
+    pos: 0,
   };
 }

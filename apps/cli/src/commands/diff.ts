@@ -20,7 +20,7 @@ export async function handleDiffCommand(options: DiffCommandOptions): Promise<nu
     region: options.region,
     token: options.token,
     cachePath: options.cacheFile,
-    writeCache: options.writeCache
+    writeCache: options.writeCache,
   });
 
   if (options.format === "json") {
@@ -45,7 +45,7 @@ function formatTerminalDiff(result: Awaited<ReturnType<typeof runDiff>>): string
   }
   lines.push("");
   lines.push(
-    `Summary: ${result.counts.breaking} breaking, ${result.counts["probably-breaking"]} probably-breaking, ${result.counts.warning} warning, ${result.counts.safe} safe`
+    `Summary: ${result.counts.breaking} breaking, ${result.counts["probably-breaking"]} probably-breaking, ${result.counts.warning} warning, ${result.counts.safe} safe`,
   );
 
   if (result.changes.length === 0) {
@@ -56,8 +56,8 @@ function formatTerminalDiff(result: Awaited<ReturnType<typeof runDiff>>): string
 
   lines.push("");
 
-  const ordered = [...result.changes].sort((a, b) =>
-    severityRank(a.classification) - severityRank(b.classification)
+  const ordered = [...result.changes].sort(
+    (a, b) => severityRank(a.classification) - severityRank(b.classification),
   );
 
   for (const change of ordered) {

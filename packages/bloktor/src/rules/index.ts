@@ -79,7 +79,7 @@ export const BUILT_IN_RULES = {
   "drift/cross-space-workflows": crossSpaceWorkflowsRule,
   "drift/schema-git-sync": schemaGitSyncRule,
   "drift/types-schema-sync": typesSchemaSyncRule,
-  "drift/require-migration-for-breaking": requireMigrationForBreakingRule
+  "drift/require-migration-for-breaking": requireMigrationForBreakingRule,
 };
 
 const RECOMMENDED_RULES: Record<string, RuleSetting> = {
@@ -121,7 +121,7 @@ const RECOMMENDED_RULES: Record<string, RuleSetting> = {
   "drift/cross-space-workflows": "warn",
   "drift/schema-git-sync": "error",
   "drift/types-schema-sync": "error",
-  "drift/require-migration-for-breaking": "error"
+  "drift/require-migration-for-breaking": "error",
 };
 
 const STRICT_RULES: Record<string, RuleSetting> = {
@@ -163,21 +163,21 @@ const STRICT_RULES: Record<string, RuleSetting> = {
   "drift/cross-space-workflows": "error",
   "drift/schema-git-sync": "error",
   "drift/types-schema-sync": "error",
-  "drift/require-migration-for-breaking": "error"
+  "drift/require-migration-for-breaking": "error",
 };
 
 export const builtInPlugin: BloktorPlugin = {
   meta: {
     name: "bloktor",
-    version: "0.1.0"
+    version: "0.1.0",
   },
   rules: BUILT_IN_RULES,
   configs: {
     recommended: {
-      rules: RECOMMENDED_RULES
+      rules: RECOMMENDED_RULES,
     },
     strict: {
-      rules: STRICT_RULES
-    }
-  }
+      rules: STRICT_RULES,
+    },
+  },
 };

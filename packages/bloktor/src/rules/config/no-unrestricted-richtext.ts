@@ -12,8 +12,7 @@ const noUnrestrictedRichtextRule: BloktorRuleDefinition = {
     defaultSeverity: "error",
     fixable: "confirm",
     docs: {
-      description:
-        "Richtext fields should explicitly restrict allowed embedded components."
+      description: "Richtext fields should explicitly restrict allowed embedded components.",
     },
     schema: [
       {
@@ -22,12 +21,12 @@ const noUnrestrictedRichtextRule: BloktorRuleDefinition = {
           ignoreFields: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -45,7 +44,9 @@ const noUnrestrictedRichtextRule: BloktorRuleDefinition = {
           continue;
         }
 
-        const hasWhitelist = (field.component_whitelist ?? []).length > 0 || (field.component_group_whitelist ?? []).length > 0;
+        const hasWhitelist =
+          (field.component_whitelist ?? []).length > 0 ||
+          (field.component_group_whitelist ?? []).length > 0;
         const isRestricted = field.restrict_components === true || hasWhitelist;
 
         if (isRestricted) {
@@ -57,13 +58,13 @@ const noUnrestrictedRichtextRule: BloktorRuleDefinition = {
           severity: "error",
           message: `Richtext field \"${fieldPath}\" allows unrestricted embedded components.`,
           target: { type: "field", component: component.name, field: fieldName },
-          suggestion: "Set restrict_components=true and define a component whitelist."
+          suggestion: "Set restrict_components=true and define a component whitelist.",
         });
       }
     }
 
     return findings;
-  }
+  },
 };
 
 export default noUnrestrictedRichtextRule;
@@ -72,7 +73,7 @@ function matchesAny(value: string, patterns: string[]): boolean {
   return patterns.some((pattern) =>
     minimatch(value, pattern, {
       dot: true,
-      nocase: false
-    })
+      nocase: false,
+    }),
   );
 }

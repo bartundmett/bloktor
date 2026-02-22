@@ -8,7 +8,7 @@ import {
   OUTPUT_SCHEMA_VERSION,
   SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
   SNAPSHOT_LIST_OUTPUT_SCHEMA,
-  SNAPSHOT_WRITE_OUTPUT_SCHEMA
+  SNAPSHOT_WRITE_OUTPUT_SCHEMA,
 } from "../src/core/contracts.js";
 import { runSnapshot, runSnapshotInspect, runSnapshotList } from "../src/core/runner.js";
 import type { BloktorApiClient, Component } from "../src/core/types.js";
@@ -21,7 +21,7 @@ describe("runSnapshot", () => {
     const result = await runSnapshot({
       cwd,
       spaceId: 123,
-      apiClient: apiClient(components)
+      apiClient: apiClient(components),
     });
 
     const expectedPath = resolve(cwd, ".bloktor", "snapshots", "space-123.json");
@@ -38,7 +38,7 @@ describe("runSnapshot", () => {
     expect(snapshot.space).toEqual({
       id: 123,
       name: "Target",
-      region: "eu"
+      region: "eu",
     });
     expect(snapshot.components).toEqual(components);
     expect(typeof snapshot.generatedAt).toBe("string");
@@ -51,7 +51,7 @@ describe("runSnapshot", () => {
       cwd,
       spaceId: 5,
       outPath: "custom/my-snapshot.json",
-      apiClient: apiClient([component("article")])
+      apiClient: apiClient([component("article")]),
     });
 
     const expectedPath = resolve(cwd, "custom", "my-snapshot.json");
@@ -68,13 +68,13 @@ describe("runSnapshot", () => {
     await runSnapshot({
       cwd,
       spaceId: 9,
-      apiClient: apiClient([component("page")])
+      apiClient: apiClient([component("page")]),
     });
 
     await runSnapshot({
       cwd,
       spaceId: 2,
-      apiClient: apiClient([component("article")])
+      apiClient: apiClient([component("article")]),
     });
 
     const listed = await runSnapshotList({ cwd });
@@ -111,32 +111,32 @@ describe("runSnapshot", () => {
           space: {
             id: 11,
             name: "Target",
-            region: "eu"
+            region: "eu",
           },
           components: [
             component("teaser", {
               schema: {
-                title: { type: "text", pos: 0 }
-              }
+                title: { type: "text", pos: 0 },
+              },
             }),
             component("page", {
               is_root: true,
               schema: {
                 body: { type: "bloks", pos: 0 },
-                title: { type: "text", pos: 1 }
-              }
-            })
-          ]
+                title: { type: "text", pos: 1 },
+              },
+            }),
+          ],
         },
         null,
-        2
+        2,
       ),
-      "utf8"
+      "utf8",
     );
 
     const inspected = await runSnapshotInspect({
       cwd,
-      filePath: ".bloktor/snapshots/space-11.json"
+      filePath: ".bloktor/snapshots/space-11.json",
     });
 
     expect(inspected.outputSchema).toBe(SNAPSHOT_INSPECT_OUTPUT_SCHEMA);
@@ -149,14 +149,14 @@ describe("runSnapshot", () => {
         name: "page",
         fieldCount: 2,
         isRoot: true,
-        isNestable: true
+        isNestable: true,
       },
       {
         name: "teaser",
         fieldCount: 1,
         isRoot: false,
-        isNestable: true
-      }
+        isNestable: true,
+      },
     ]);
   });
 });
@@ -171,7 +171,7 @@ function apiClient(components: Component[]): BloktorApiClient {
         languages: [{ code: "en" }],
         defaultLanguage: "en",
         hasMultiLanguage: false,
-        plan: "enterprise"
+        plan: "enterprise",
       };
     },
     async getComponents() {
@@ -194,7 +194,7 @@ function apiClient(components: Component[]): BloktorApiClient {
     },
     async getStories() {
       return [];
-    }
+    },
   };
 }
 
@@ -210,6 +210,6 @@ function component(name: string, overrides: Partial<Component> = {}): Component 
     component_group_name: overrides.component_group_name ?? null,
     preset_ids: overrides.preset_ids ?? [],
     created_at: overrides.created_at ?? "",
-    updated_at: overrides.updated_at ?? ""
+    updated_at: overrides.updated_at ?? "",
   };
 }

@@ -15,7 +15,7 @@ export async function handleSnapshotCommand(options: SnapshotCommandOptions): Pr
     configPath: options.config,
     region: options.region,
     token: options.token,
-    outPath: options.out
+    outPath: options.out,
   });
 
   if (options.format === "json") {
@@ -33,11 +33,11 @@ export interface SnapshotListCommandOptions {
 }
 
 export async function handleSnapshotListCommand(
-  options: SnapshotListCommandOptions
+  options: SnapshotListCommandOptions,
 ): Promise<number> {
   const result = await runSnapshotList({
     cwd: process.cwd(),
-    dirPath: options.dir
+    dirPath: options.dir,
   });
 
   if (options.format === "json") {
@@ -55,7 +55,7 @@ export interface SnapshotInspectCommandOptions {
 }
 
 export async function handleSnapshotInspectCommand(
-  options: SnapshotInspectCommandOptions
+  options: SnapshotInspectCommandOptions,
 ): Promise<number> {
   if (!options.file) {
     throw new Error("--file is required.");
@@ -63,7 +63,7 @@ export async function handleSnapshotInspectCommand(
 
   const result = await runSnapshotInspect({
     cwd: process.cwd(),
-    filePath: options.file
+    filePath: options.file,
   });
 
   if (options.format === "json") {
@@ -86,9 +86,7 @@ function formatTerminalSnapshot(result: Awaited<ReturnType<typeof runSnapshot>>)
   return lines.join("\n");
 }
 
-function formatTerminalSnapshotList(
-  result: Awaited<ReturnType<typeof runSnapshotList>>
-): string {
+function formatTerminalSnapshotList(result: Awaited<ReturnType<typeof runSnapshotList>>): string {
   const lines: string[] = [];
   lines.push(`Snapshot directory: ${result.directory}`);
   lines.push(`Found snapshots: ${result.snapshots.length}`);
@@ -114,7 +112,7 @@ function formatTerminalSnapshotList(
 }
 
 function formatTerminalSnapshotInspect(
-  result: Awaited<ReturnType<typeof runSnapshotInspect>>
+  result: Awaited<ReturnType<typeof runSnapshotInspect>>,
 ): string {
   const lines: string[] = [];
   lines.push(`Snapshot: ${result.path}`);
@@ -132,7 +130,7 @@ function formatTerminalSnapshotInspect(
     lines.push("Component overview:");
     for (const component of result.components) {
       lines.push(
-        `- ${component.name} | fields: ${component.fieldCount} | root: ${component.isRoot ? "yes" : "no"} | nestable: ${component.isNestable ? "yes" : "no"}`
+        `- ${component.name} | fields: ${component.fieldCount} | root: ${component.isRoot ? "yes" : "no"} | nestable: ${component.isNestable ? "yes" : "no"}`,
       );
     }
   }

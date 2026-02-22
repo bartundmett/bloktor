@@ -12,7 +12,7 @@ import type {
   RuleContext,
   SpaceData,
   StorySummary,
-  Workflow
+  Workflow,
 } from "../core/types.js";
 
 interface BaseCase {
@@ -30,13 +30,11 @@ interface BaseCase {
 }
 
 interface InvalidCase extends BaseCase {
-  expectedFindings: Array<
-    {
-      message?: RegExp | string;
-      ruleId?: string;
-      severity?: Finding["severity"];
-    }
-  >;
+  expectedFindings: Array<{
+    message?: RegExp | string;
+    ruleId?: string;
+    severity?: Finding["severity"];
+  }>;
 }
 
 interface FixableCase extends BaseCase {
@@ -47,7 +45,10 @@ interface FixableCase extends BaseCase {
 export class RuleTester {
   private readonly ruleId: string;
 
-  constructor(private readonly rule: BloktorRuleDefinition, explicitRuleId?: string) {
+  constructor(
+    private readonly rule: BloktorRuleDefinition,
+    explicitRuleId?: string,
+  ) {
     this.ruleId = explicitRuleId ?? "test/rule";
   }
 
@@ -87,7 +88,7 @@ export class RuleTester {
               }
 
               return finding.message.includes(expected.message);
-            })
+            }),
           ).toBe(true);
         }
       });
@@ -112,7 +113,7 @@ export class RuleTester {
           api: context.api,
           space: context.space,
           dryRun: true,
-          confirm: async () => true
+          confirm: async () => true,
         });
 
         expect(fix).toMatchObject(testCase.expectedFix);
@@ -127,7 +128,7 @@ export class RuleTester {
 
     return findings.map((finding) => ({
       ...finding,
-      ruleId: finding.ruleId || this.ruleId
+      ruleId: finding.ruleId || this.ruleId,
     }));
   }
 
@@ -143,7 +144,7 @@ export class RuleTester {
       options: testCase.options ?? {},
       api: createNoopApi(),
       settings: testCase.settings ?? {},
-      compareWith: testCase.compareWith ?? {}
+      compareWith: testCase.compareWith ?? {},
     };
   }
 }
@@ -156,7 +157,7 @@ function normalizeSpace(space: Partial<SpaceData> | undefined): SpaceData {
     languages: space?.languages ?? [{ code: "default" }],
     defaultLanguage: space?.defaultLanguage ?? "default",
     hasMultiLanguage: space?.hasMultiLanguage ?? false,
-    plan: space?.plan ?? "enterprise"
+    plan: space?.plan ?? "enterprise",
   };
 }
 
@@ -172,7 +173,7 @@ function normalizeComponents(components: Array<Partial<Component>> | undefined):
     component_group_name: component.component_group_name ?? null,
     preset_ids: component.preset_ids ?? [],
     created_at: component.created_at ?? "",
-    updated_at: component.updated_at ?? ""
+    updated_at: component.updated_at ?? "",
   }));
 }
 
@@ -201,6 +202,6 @@ function createNoopApi(): BloktorApiClient {
     },
     async getStories() {
       return [];
-    }
+    },
   };
 }

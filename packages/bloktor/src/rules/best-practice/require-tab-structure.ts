@@ -9,8 +9,7 @@ const requireTabStructureRule: BloktorRuleDefinition = {
     category: "best-practice",
     defaultSeverity: "warn",
     docs: {
-      description:
-        "Large components should use tabs to keep the editor interface manageable."
+      description: "Large components should use tabs to keep the editor interface manageable.",
     },
     schema: [
       {
@@ -20,17 +19,17 @@ const requireTabStructureRule: BloktorRuleDefinition = {
             type: "number",
             minimum: 1,
             maximum: 200,
-            default: 12
+            default: 12,
           },
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -59,12 +58,12 @@ const requireTabStructureRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Component "${component.name}" has ${fields.length} fields without tab structure.`,
         target: { type: "component", component: component.name },
-        suggestion: "Use tabs to group large forms into manageable sections."
+        suggestion: "Use tabs to group large forms into manageable sections.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default requireTabStructureRule;

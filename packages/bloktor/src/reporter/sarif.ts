@@ -13,20 +13,25 @@ export function formatSarifReport(result: RunCheckResult): string {
               id: rule.id,
               name: rule.id,
               shortDescription: {
-                text: rule.definition.meta.description
-              }
-            }))
-          }
+                text: rule.definition.meta.description,
+              },
+            })),
+          },
         },
         results: result.findings.map((finding) => ({
           ruleId: finding.ruleId,
-          level: finding.severity === "error" ? "error" : finding.severity === "warn" ? "warning" : "note",
+          level:
+            finding.severity === "error"
+              ? "error"
+              : finding.severity === "warn"
+                ? "warning"
+                : "note",
           message: {
-            text: finding.message
-          }
-        }))
-      }
-    ]
+            text: finding.message,
+          },
+        })),
+      },
+    ],
   };
 
   return JSON.stringify(sarif, null, 2);

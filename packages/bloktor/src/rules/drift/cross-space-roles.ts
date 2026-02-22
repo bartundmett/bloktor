@@ -11,7 +11,7 @@ const crossSpaceRolesRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "Compares role names and permission structures to detect authorization divergence."
+        "Compares role names and permission structures to detect authorization divergence.",
     },
     schema: [
       {
@@ -19,11 +19,11 @@ const crossSpaceRolesRule: BloktorRuleDefinition = {
         properties: {
           target: { type: "string" },
           space: { type: "integer", minimum: 1 },
-          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 }
+          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["spaceRoles"],
   async check({ spaceRoles, api, options, compareWith }) {
@@ -41,8 +41,8 @@ const crossSpaceRolesRule: BloktorRuleDefinition = {
           severity: "warn",
           message: targetResult.message,
           target: { type: "space" },
-          suggestion: "Define config.compareWith or pass rule options with a space id."
-        }
+          suggestion: "Define config.compareWith or pass rule options with a space id.",
+        },
       ];
     }
 
@@ -50,7 +50,12 @@ const crossSpaceRolesRule: BloktorRuleDefinition = {
 
     try {
       const sourceRoles = await api.getSpaceRoles(target.reference.space);
-      const findings = compareSpaceRoles(sourceRoles, spaceRoles ?? [], target.label, target.reference.space);
+      const findings = compareSpaceRoles(
+        sourceRoles,
+        spaceRoles ?? [],
+        target.label,
+        target.reference.space,
+      );
 
       if (findings.length <= maxFindings) {
         return findings;
@@ -63,8 +68,8 @@ const crossSpaceRolesRule: BloktorRuleDefinition = {
           severity: "warn",
           message: `Role drift output capped at ${maxFindings} findings.`,
           target: { type: "space" },
-          suggestion: "Increase maxFindings in rule options to inspect full drift output."
-        }
+          suggestion: "Increase maxFindings in rule options to inspect full drift output.",
+        },
       ];
     } catch (error) {
       return [
@@ -72,11 +77,11 @@ const crossSpaceRolesRule: BloktorRuleDefinition = {
           ruleId: RULE_ID,
           severity: "warn",
           message: `Unable to compare roles against "${target.label}" (${target.reference.space}): ${toErrorMessage(error)}`,
-          target: { type: "space" }
-        }
+          target: { type: "space" },
+        },
       ];
     }
-  }
+  },
 };
 
 export default crossSpaceRolesRule;
@@ -85,7 +90,7 @@ function compareSpaceRoles(
   sourceRoles: SpaceRole[],
   targetRoles: SpaceRole[],
   targetLabel: string,
-  targetSpace: number
+  targetSpace: number,
 ): Finding[] {
   const findings: Finding[] = [];
   const sourceByName = new Map(sourceRoles.map((role) => [role.name, role]));
@@ -101,7 +106,7 @@ function compareSpaceRoles(
         severity: "warn",
         message: `Role "${name}" exists in reference ${targetDescription} but is missing in the current space.`,
         target: { type: "space" },
-        suggestion: "Add the role or deliberately remove it from the reference setup."
+        suggestion: "Add the role or deliberately remove it from the reference setup.",
       });
       continue;
     }
@@ -114,7 +119,7 @@ function compareSpaceRoles(
         severity: "warn",
         message: `Role "${name}" permissions differ from reference ${targetDescription}.`,
         target: { type: "space" },
-        suggestion: "Align role permissions across spaces."
+        suggestion: "Align role permissions across spaces.",
       });
     }
   }
@@ -129,7 +134,7 @@ function compareSpaceRoles(
       severity: "info",
       message: `Role "${name}" exists only in the current space (not in reference ${targetDescription}).`,
       target: { type: "space" },
-      suggestion: "Review whether this role should exist in both spaces."
+      suggestion: "Review whether this role should exist in both spaces.",
     });
   }
 
@@ -146,7 +151,7 @@ function stableStringify(value: unknown): string {
   }
 
   const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
-    a.localeCompare(b)
+    a.localeCompare(b),
   );
   const body = entries
     .map(([key, child]) => `${JSON.stringify(key)}:${stableStringify(child)}`)

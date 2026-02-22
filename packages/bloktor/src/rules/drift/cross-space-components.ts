@@ -12,7 +12,7 @@ const crossSpaceComponentsRule: BloktorRuleDefinition = {
     defaultSeverity: "error",
     docs: {
       description:
-        "Compares component definitions against a configured reference space to detect setup divergence."
+        "Compares component definitions against a configured reference space to detect setup divergence.",
     },
     schema: [
       {
@@ -21,11 +21,11 @@ const crossSpaceComponentsRule: BloktorRuleDefinition = {
           target: { type: "string" },
           space: { type: "integer", minimum: 1 },
           includeSafe: { type: "boolean", default: false },
-          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 }
+          maxFindings: { type: "integer", minimum: 1, maximum: 2000, default: 200 },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, api, options, compareWith }) {
@@ -44,8 +44,8 @@ const crossSpaceComponentsRule: BloktorRuleDefinition = {
           severity: "error",
           message: targetResult.message,
           target: { type: "space" },
-          suggestion: "Define config.compareWith or pass rule options with a space id."
-        }
+          suggestion: "Define config.compareWith or pass rule options with a space id.",
+        },
       ];
     }
 
@@ -66,7 +66,7 @@ const crossSpaceComponentsRule: BloktorRuleDefinition = {
           severity: severityFromClassification(change.classification),
           message: `Component drift vs "${target.label}" (${target.reference.space}): ${change.message}`,
           target: findingTargetForChange(change),
-          suggestion: suggestionForChange(change.classification)
+          suggestion: suggestionForChange(change.classification),
         });
 
         if (findings.length >= maxFindings) {
@@ -75,7 +75,7 @@ const crossSpaceComponentsRule: BloktorRuleDefinition = {
             severity: "warn",
             message: `Component drift output capped at ${maxFindings} findings.`,
             target: { type: "space" },
-            suggestion: "Increase maxFindings in rule options to inspect full drift output."
+            suggestion: "Increase maxFindings in rule options to inspect full drift output.",
           });
           break;
         }
@@ -88,11 +88,11 @@ const crossSpaceComponentsRule: BloktorRuleDefinition = {
           ruleId: RULE_ID,
           severity: "error",
           message: `Unable to compare against "${target.label}" (${target.reference.space}): ${toErrorMessage(error)}`,
-          target: { type: "space" }
-        }
+          target: { type: "space" },
+        },
       ];
     }
-  }
+  },
 };
 
 export default crossSpaceComponentsRule;
@@ -102,19 +102,19 @@ function findingTargetForChange(change: SchemaDiffChange): Finding["target"] {
     return {
       type: "field",
       component: change.component,
-      field: change.field
+      field: change.field,
     };
   }
 
   if (change.component) {
     return {
       type: "component",
-      component: change.component
+      component: change.component,
     };
   }
 
   return {
-    type: "space"
+    type: "space",
   };
 }
 

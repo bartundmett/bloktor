@@ -10,7 +10,7 @@ const maxFieldsRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "Encourages smaller, focused components by warning when the field count exceeds a threshold."
+        "Encourages smaller, focused components by warning when the field count exceeds a threshold.",
     },
     schema: [
       {
@@ -20,17 +20,17 @@ const maxFieldsRule: BloktorRuleDefinition = {
             type: "number",
             minimum: 1,
             maximum: 500,
-            default: 25
+            default: 25,
           },
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
@@ -54,12 +54,12 @@ const maxFieldsRule: BloktorRuleDefinition = {
         severity: "warn",
         message: `Component \"${component.name}\" has ${fieldCount} fields (max allowed: ${max}).`,
         target: { type: "component", component: component.name },
-        suggestion: "Split this component into smaller reusable components or tabs."
+        suggestion: "Split this component into smaller reusable components or tabs.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default maxFieldsRule;

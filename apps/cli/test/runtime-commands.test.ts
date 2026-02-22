@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   formatTerminalReport: vi.fn(),
   parseInlineRuleOverride: vi.fn(),
   diagnose: vi.fn(),
-  runDiff: vi.fn()
+  runDiff: vi.fn(),
 }));
 
 vi.mock("@bloktor/core", () => ({
@@ -19,7 +19,7 @@ vi.mock("@bloktor/core", () => ({
   formatTerminalReport: mocks.formatTerminalReport,
   parseInlineRuleOverride: mocks.parseInlineRuleOverride,
   diagnose: mocks.diagnose,
-  runDiff: mocks.runDiff
+  runDiff: mocks.runDiff,
 }));
 
 import { handleCheckCommand } from "../src/commands/check.js";
@@ -55,7 +55,7 @@ afterEach(() => {
 describe("check command runtime", () => {
   it("passes normalized options to runCheck and returns 0 when clean", async () => {
     mocks.runCheck.mockResolvedValue({
-      counts: { error: 0, warn: 0, info: 0 }
+      counts: { error: 0, warn: 0, info: 0 },
     });
 
     const exitCode = await handleCheckCommand({
@@ -63,7 +63,7 @@ describe("check command runtime", () => {
       config: "bloktor.config.js",
       region: "eu",
       token: "token",
-      rule: ["schema/max-fields=off"]
+      rule: ["schema/max-fields=off"],
     });
 
     expect(exitCode).toBe(0);
@@ -72,7 +72,7 @@ describe("check command runtime", () => {
       spaceId: 123,
       region: "eu",
       token: "token",
-      ruleOverrides: { "schema/max-fields": "off" }
+      ruleOverrides: { "schema/max-fields": "off" },
     });
     expect(mocks.formatTerminalReport).toHaveBeenCalledTimes(1);
     expect(logSpy).toHaveBeenCalledWith("terminal report");
@@ -80,11 +80,11 @@ describe("check command runtime", () => {
 
   it("returns 1 when errors exist and prints json format", async () => {
     mocks.runCheck.mockResolvedValue({
-      counts: { error: 2, warn: 0, info: 0 }
+      counts: { error: 2, warn: 0, info: 0 },
     });
 
     const exitCode = await handleCheckCommand({
-      format: "json"
+      format: "json",
     });
 
     expect(exitCode).toBe(1);
@@ -94,11 +94,11 @@ describe("check command runtime", () => {
 
   it("returns 2 in strict mode when warnings exist", async () => {
     mocks.runCheck.mockResolvedValue({
-      counts: { error: 0, warn: 1, info: 0 }
+      counts: { error: 0, warn: 1, info: 0 },
     });
 
     const exitCode = await handleCheckCommand({
-      strict: true
+      strict: true,
     });
 
     expect(exitCode).toBe(2);
@@ -107,8 +107,8 @@ describe("check command runtime", () => {
   it("rejects invalid --space values", async () => {
     await expect(
       handleCheckCommand({
-        space: "abc"
-      })
+        space: "abc",
+      }),
     ).rejects.toThrow("--space must be a positive integer");
   });
 });
@@ -127,28 +127,28 @@ describe("diagnose command runtime", () => {
           ruleId: "config/require-workflow",
           severity: "warn",
           message: "Workflow should be configured.",
-          target: { type: "space" }
+          target: { type: "space" },
         },
         {
           ruleId: "schema/require-field-description",
           severity: "warn",
           message: "Field missing description.",
-          target: { type: "field", component: "page", field: "body" }
+          target: { type: "field", component: "page", field: "body" },
         },
         {
           ruleId: "best-practice/no-empty-groups",
           severity: "info",
           message: "Group is empty.",
-          target: { type: "group", group: "SEO" }
-        }
-      ]
+          target: { type: "group", group: "SEO" },
+        },
+      ],
     });
 
     const exitCode = await handleDiagnoseCommand({
       space: "77",
       failOn: "warning",
       limit: "2",
-      rule: ["schema/max-fields=off"]
+      rule: ["schema/max-fields=off"],
     });
 
     expect(exitCode).toBe(2);
@@ -158,7 +158,7 @@ describe("diagnose command runtime", () => {
       region: undefined,
       token: undefined,
       ruleOverrides: { "schema/max-fields": "off" },
-      failOn: "warning"
+      failOn: "warning",
     });
 
     const printed = String(logSpy?.mock.calls[0]?.[0] ?? "");
@@ -175,12 +175,12 @@ describe("diagnose command runtime", () => {
       failOn: "error",
       exitCode: 0,
       baselineCache: { path: ".bloktor/snapshots/space-1.json", exists: false },
-      findings: []
+      findings: [],
     };
     mocks.diagnose.mockResolvedValue(payload);
 
     const exitCode = await handleDiagnoseCommand({
-      format: "json"
+      format: "json",
     });
 
     expect(exitCode).toBe(0);
@@ -190,8 +190,8 @@ describe("diagnose command runtime", () => {
   it("rejects invalid fail policies", async () => {
     await expect(
       handleDiagnoseCommand({
-        failOn: "fatal"
-      })
+        failOn: "fatal",
+      }),
     ).rejects.toThrow("--fail-on must be one of: none|error|warning");
   });
 });
@@ -204,13 +204,13 @@ describe("diff command runtime", () => {
       cache: {
         path: ".bloktor/snapshots/space-99.json",
         usedAsSource: true,
-        written: true
+        written: true,
       },
       counts: {
         breaking: 1,
         "probably-breaking": 0,
         warning: 1,
-        safe: 0
+        safe: 0,
       },
       changes: [
         {
@@ -218,23 +218,23 @@ describe("diff command runtime", () => {
           kind: "field-added",
           component: "article",
           field: "subtitle",
-          message: "Field added."
+          message: "Field added.",
         },
         {
           classification: "breaking",
           kind: "field-removed",
           component: "page",
           field: "body",
-          message: "Field removed."
-        }
-      ]
+          message: "Field removed.",
+        },
+      ],
     });
 
     const exitCode = await handleDiffCommand({
       space: "99",
       source: "space:11",
       cacheFile: ".bloktor/snapshots/space-99.json",
-      writeCache: true
+      writeCache: true,
     });
 
     expect(exitCode).toBe(1);
@@ -245,7 +245,7 @@ describe("diff command runtime", () => {
       region: undefined,
       token: undefined,
       cachePath: ".bloktor/snapshots/space-99.json",
-      writeCache: true
+      writeCache: true,
     });
 
     const printed = String(logSpy?.mock.calls[0]?.[0] ?? "");
@@ -267,7 +267,7 @@ describe("diff command runtime", () => {
         breaking: 0,
         "probably-breaking": 0,
         warning: 0,
-        safe: 1
+        safe: 1,
       },
       changes: [
         {
@@ -275,14 +275,14 @@ describe("diff command runtime", () => {
           kind: "field-added",
           component: "page",
           field: "headline",
-          message: "Safe addition."
-        }
-      ]
+          message: "Safe addition.",
+        },
+      ],
     };
     mocks.runDiff.mockResolvedValue(payload);
 
     const exitCode = await handleDiffCommand({
-      format: "json"
+      format: "json",
     });
 
     expect(exitCode).toBe(0);
@@ -292,8 +292,8 @@ describe("diff command runtime", () => {
   it("rejects invalid --space values", async () => {
     await expect(
       handleDiffCommand({
-        space: "-5"
-      })
+        space: "-5",
+      }),
     ).rejects.toThrow("--space must be a positive integer");
   });
 });

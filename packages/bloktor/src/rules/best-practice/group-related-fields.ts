@@ -10,7 +10,7 @@ const groupRelatedFieldsRule: BloktorRuleDefinition = {
     defaultSeverity: "warn",
     docs: {
       description:
-        "Repeated field prefixes often indicate a conceptual group that should be organized in tabs."
+        "Repeated field prefixes often indicate a conceptual group that should be organized in tabs.",
     },
     schema: [
       {
@@ -20,21 +20,22 @@ const groupRelatedFieldsRule: BloktorRuleDefinition = {
             type: "number",
             minimum: 2,
             maximum: 20,
-            default: 2
+            default: 2,
           },
           ignoreComponents: {
             type: "array",
             items: { type: "string" },
-            default: []
-          }
+            default: [],
+          },
         },
-        additionalProperties: false
-      }
-    ]
+        additionalProperties: false,
+      },
+    ],
   },
   requires: ["components"],
   async check({ components, options }) {
-    const minPrefixFields = typeof options.minPrefixFields === "number" ? options.minPrefixFields : 2;
+    const minPrefixFields =
+      typeof options.minPrefixFields === "number" ? options.minPrefixFields : 2;
     const ignored = new Set(toStringArray(options.ignoreComponents));
 
     const findings: Finding[] = [];
@@ -73,12 +74,12 @@ const groupRelatedFieldsRule: BloktorRuleDefinition = {
         severity: "info",
         message: `Component "${component.name}" has related field clusters (${relatedPrefixes.join(", ")}) without tab grouping.`,
         target: { type: "component", component: component.name },
-        suggestion: "Group related fields into tabs for improved editor usability."
+        suggestion: "Group related fields into tabs for improved editor usability.",
       });
     }
 
     return findings;
-  }
+  },
 };
 
 export default groupRelatedFieldsRule;

@@ -6,7 +6,7 @@ import type {
   RuleContext,
   SpaceData,
   SpaceRole,
-  Workflow
+  Workflow,
 } from "../src/core/types.js";
 import noEmptyDatasourcesRule from "../src/rules/config/no-empty-datasources.js";
 import noOpenPermissionsRule from "../src/rules/config/no-open-permissions.js";
@@ -40,11 +40,11 @@ describe("config rules", () => {
             name: "Editor",
             permissions: {
               manage_users: true,
-              publish: true
-            }
-          }
-        ]
-      })
+              publish: true,
+            },
+          },
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -57,10 +57,12 @@ describe("config rules", () => {
         space: {
           ...baseSpace(),
           hasMultiLanguage: true,
-          languages: [{ code: "en" }, { code: "de" }]
+          languages: [{ code: "en" }, { code: "de" }],
         },
-        components: [component("page", { schema: { title: { type: "text", pos: 0, translatable: false } } })]
-      })
+        components: [
+          component("page", { schema: { title: { type: "text", pos: 0, translatable: false } } }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -74,10 +76,10 @@ describe("config rules", () => {
             id: 1,
             name: "Categories",
             slug: "categories",
-            entries: []
-          }
-        ]
-      })
+            entries: [],
+          },
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -89,17 +91,17 @@ describe("config rules", () => {
         space: {
           ...baseSpace(),
           hasMultiLanguage: true,
-          languages: [{ code: "en" }, { code: "de" }]
+          languages: [{ code: "en" }, { code: "de" }],
         },
         datasources: [
           {
             id: 1,
             name: "Categories",
             slug: "categories",
-            dimensions: []
-          }
-        ]
-      })
+            dimensions: [],
+          },
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -108,8 +110,8 @@ describe("config rules", () => {
   it("detects unconstrained asset fields", async () => {
     const findings = await noUnconstrainedAssetsRule.check(
       context({
-        components: [component("page", { schema: { image: { type: "asset", pos: 0 } } })]
-      })
+        components: [component("page", { schema: { image: { type: "asset", pos: 0 } } })],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -118,8 +120,8 @@ describe("config rules", () => {
   it("requires richtext toolbar curation", async () => {
     const findings = await requireRichtextToolbarRule.check(
       context({
-        components: [component("article", { schema: { body: { type: "richtext", pos: 0 } } })]
-      })
+        components: [component("article", { schema: { body: { type: "richtext", pos: 0 } } })],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -134,12 +136,12 @@ describe("config rules", () => {
               body: {
                 type: "richtext",
                 pos: 0,
-                restrict_components: false
-              }
-            }
-          })
-        ]
-      })
+                restrict_components: false,
+              },
+            },
+          }),
+        ],
+      }),
     );
 
     expect(findings).toHaveLength(1);
@@ -187,10 +189,10 @@ function context(input: {
       },
       async getStories() {
         return [];
-      }
+      },
     },
     settings: {},
-    compareWith: {}
+    compareWith: {},
   };
 }
 
@@ -202,7 +204,7 @@ function baseSpace(): SpaceData {
     languages: [{ code: "en" }],
     defaultLanguage: "en",
     hasMultiLanguage: false,
-    plan: "enterprise"
+    plan: "enterprise",
   };
 }
 
@@ -218,6 +220,6 @@ function component(name: string, overrides: Partial<Component> = {}): Component 
     component_group_name: overrides.component_group_name ?? null,
     preset_ids: overrides.preset_ids ?? [],
     created_at: overrides.created_at ?? "",
-    updated_at: overrides.updated_at ?? ""
+    updated_at: overrides.updated_at ?? "",
   };
 }

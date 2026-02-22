@@ -10,12 +10,12 @@ describe("engine", () => {
       rules: {
         "hierarchy/require-root": "error",
         "schema/require-field-description": "warn",
-        "naming/require-display-name": "warn"
+        "naming/require-display-name": "warn",
       },
       plugins: {},
       settings: {},
       ignore: [],
-      compareWith: {}
+      compareWith: {},
     };
 
     const apiClient = createApiClient();
@@ -24,7 +24,7 @@ describe("engine", () => {
       config,
       spaceId: 1,
       region: "eu",
-      apiClient
+      apiClient,
     });
 
     expect(result.findings).toHaveLength(3);
@@ -37,12 +37,12 @@ describe("engine", () => {
     const config: ResolvedBloktorConfig = {
       region: "eu",
       rules: {
-        "schema/require-field-description": "warn"
+        "schema/require-field-description": "warn",
       },
       plugins: {},
       settings: {},
       ignore: ["article.internal_notes"],
-      compareWith: {}
+      compareWith: {},
     };
 
     const apiClient = createApiClient();
@@ -51,7 +51,7 @@ describe("engine", () => {
       config,
       spaceId: 1,
       region: "eu",
-      apiClient
+      apiClient,
     });
 
     expect(result.findings).toHaveLength(0);
@@ -62,16 +62,16 @@ describe("engine", () => {
     const config: ResolvedBloktorConfig = {
       region: "eu",
       rules: {
-        "drift/cross-space-components": "error"
+        "drift/cross-space-components": "error",
       },
       plugins: {},
       settings: {},
       ignore: [],
       compareWith: {
         production: {
-          space: 2
-        }
-      }
+          space: 2,
+        },
+      },
     };
 
     const apiClient = createApiClient({
@@ -82,7 +82,7 @@ describe("engine", () => {
             name: "article",
             display_name: "Article",
             schema: {
-              body: { type: "richtext", pos: 0 }
+              body: { type: "richtext", pos: 0 },
             },
             is_root: true,
             is_nestable: false,
@@ -90,8 +90,8 @@ describe("engine", () => {
             component_group_name: null,
             preset_ids: [],
             created_at: "",
-            updated_at: ""
-          }
+            updated_at: "",
+          },
         ],
         2: [
           {
@@ -99,7 +99,7 @@ describe("engine", () => {
             name: "article",
             display_name: "Article",
             schema: {
-              body: { type: "text", pos: 0 }
+              body: { type: "text", pos: 0 },
             },
             is_root: true,
             is_nestable: false,
@@ -107,17 +107,17 @@ describe("engine", () => {
             component_group_name: null,
             preset_ids: [],
             created_at: "",
-            updated_at: ""
-          }
-        ]
-      }
+            updated_at: "",
+          },
+        ],
+      },
     });
 
     const result = await runEngine({
       config,
       spaceId: 1,
       region: "eu",
-      apiClient
+      apiClient,
     });
 
     expect(result.findings).toHaveLength(1);
@@ -128,21 +128,21 @@ describe("engine", () => {
     const config: ResolvedBloktorConfig = {
       region: "eu",
       rules: {
-        "demo/defaulted-options": "warn"
+        "demo/defaulted-options": "warn",
       },
       plugins: {
-        demo: createDefaultsPlugin()
+        demo: createDefaultsPlugin(),
       },
       settings: {},
       ignore: [],
-      compareWith: {}
+      compareWith: {},
     };
 
     const result = await runEngine({
       config,
       spaceId: 1,
       region: "eu",
-      apiClient: createApiClient()
+      apiClient: createApiClient(),
     });
 
     expect(result.findings).toHaveLength(1);
@@ -154,21 +154,21 @@ describe("engine", () => {
     const config: ResolvedBloktorConfig = {
       region: "eu",
       rules: {
-        "demo/defaulted-options": ["warn", { max: 9 }]
+        "demo/defaulted-options": ["warn", { max: 9 }],
       },
       plugins: {
-        demo: createDefaultsPlugin()
+        demo: createDefaultsPlugin(),
       },
       settings: {},
       ignore: [],
-      compareWith: {}
+      compareWith: {},
     };
 
     const result = await runEngine({
       config,
       spaceId: 1,
       region: "eu",
-      apiClient: createApiClient()
+      apiClient: createApiClient(),
     });
 
     expect(result.findings).toHaveLength(1);
@@ -181,7 +181,7 @@ function createDefaultsPlugin(): BloktorPlugin {
   return {
     meta: {
       name: "bloktor-plugin-demo-defaults",
-      version: "1.0.0"
+      version: "1.0.0",
     },
     rules: {
       "defaulted-options": {
@@ -194,11 +194,11 @@ function createDefaultsPlugin(): BloktorPlugin {
               type: "object",
               properties: {
                 max: { type: "number", default: 5 },
-                mode: { type: "string", default: "strict" }
+                mode: { type: "string", default: "strict" },
               },
-              additionalProperties: false
-            }
-          ]
+              additionalProperties: false,
+            },
+          ],
         },
         requires: ["components"],
         async check({ options }) {
@@ -207,12 +207,12 @@ function createDefaultsPlugin(): BloktorPlugin {
               ruleId: "demo/defaulted-options",
               severity: "warn",
               message: `resolved options: max=${String(options.max)}, mode=${String(options.mode)}`,
-              target: { type: "space" }
-            }
+              target: { type: "space" },
+            },
           ];
-        }
-      }
-    }
+        },
+      },
+    },
   };
 }
 
@@ -228,7 +228,7 @@ function createApiClient(input?: {
         languages: [{ code: "en" }],
         defaultLanguage: "en",
         hasMultiLanguage: false,
-        plan: "enterprise"
+        plan: "enterprise",
       };
     },
     async getComponents(spaceId: number) {
@@ -242,7 +242,7 @@ function createApiClient(input?: {
           name: "article",
           display_name: "",
           schema: {
-            internal_notes: { type: "text", pos: 0 }
+            internal_notes: { type: "text", pos: 0 },
           },
           is_root: false,
           is_nestable: true,
@@ -250,8 +250,8 @@ function createApiClient(input?: {
           component_group_name: null,
           preset_ids: [],
           created_at: "",
-          updated_at: ""
-        }
+          updated_at: "",
+        },
       ];
     },
     async getComponentGroups() {
@@ -271,6 +271,6 @@ function createApiClient(input?: {
     },
     async getStories() {
       return [];
-    }
+    },
   };
 }

@@ -14,7 +14,7 @@ describe("formatJsonReport", () => {
 
     expect(payload.score).toEqual({
       score: 58,
-      label: "Needs work"
+      label: "Needs work",
     });
 
     expect(payload.summary).toEqual({
@@ -22,13 +22,13 @@ describe("formatJsonReport", () => {
       warnings: 2,
       info: 3,
       total: 6,
-      activeRules: 1
+      activeRules: 1,
     });
 
     expect(payload.counts).toEqual({
       error: 1,
       warn: 2,
-      info: 3
+      info: 3,
     });
 
     expect(Array.isArray(payload.findings)).toBe(true);
@@ -42,12 +42,12 @@ function mockRunCheckResult(): RunCheckResult {
     meta: {
       description: "mock",
       category: "schema",
-      defaultSeverity: "error"
+      defaultSeverity: "error",
     },
     requires: ["components"],
     async check() {
       return [];
-    }
+    },
   };
 
   return {
@@ -58,7 +58,7 @@ function mockRunCheckResult(): RunCheckResult {
       rules: {},
       settings: {},
       ignore: [],
-      compareWith: {}
+      compareWith: {},
     },
     space: {
       id: 1,
@@ -67,20 +67,20 @@ function mockRunCheckResult(): RunCheckResult {
       languages: [{ code: "en" }],
       defaultLanguage: "en",
       hasMultiLanguage: false,
-      plan: "enterprise"
+      plan: "enterprise",
     },
     findings: [
       {
         ruleId: "schema/no-orphan-bloks",
         severity: "error",
         message: "Mock finding",
-        target: { type: "space" }
-      }
+        target: { type: "space" },
+      },
     ],
     counts: {
       error: 1,
       warn: 2,
-      info: 3
+      info: 3,
     },
     activeRules: [
       {
@@ -89,8 +89,8 @@ function mockRunCheckResult(): RunCheckResult {
         severity: "error",
         level: "error",
         options: [],
-        source: "built-in"
-      }
-    ]
+        source: "built-in",
+      },
+    ],
   };
 }
