@@ -36,6 +36,8 @@ console.log(result.score); // { score: 72, label: "Needs work" }
 console.log(result.summary); // { errors, warnings, info, total, activeRules }
 ```
 
+`bloktor check --format json` now includes the same `score` and `summary` fields.
+
 ## Diff Snapshot Cache
 
 `bloktor diff` can use and maintain local snapshots in `.bloktor/snapshots/`:
