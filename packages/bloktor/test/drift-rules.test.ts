@@ -1,3 +1,6 @@
+import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -12,6 +15,9 @@ import crossSpaceComponentsRule from "../src/rules/drift/cross-space-components.
 import crossSpaceDatasourcesRule from "../src/rules/drift/cross-space-datasources.js";
 import crossSpaceRolesRule from "../src/rules/drift/cross-space-roles.js";
 import crossSpaceWorkflowsRule from "../src/rules/drift/cross-space-workflows.js";
+import requireMigrationForBreakingRule from "../src/rules/drift/require-migration-for-breaking.js";
+import schemaGitSyncRule from "../src/rules/drift/schema-git-sync.js";
+import typesSchemaSyncRule from "../src/rules/drift/types-schema-sync.js";
 
 describe("drift rules", () => {
   it("detects component schema drift against compareWith target", async () => {
@@ -194,6 +200,167 @@ describe("drift rules", () => {
 
     expect(findings).toHaveLength(1);
     expect(findings[0]?.message).toMatch(/content type assignments differ/i);
+  });
+
+  it("detects schema drift against local snapshot file", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-schema-git-sync-"));
+    const snapshotPath = join(cwd, "schema.json");
+
+    await writeFile(
+      snapshotPath,
+      JSON.stringify(
+        {
+          components: [
+            component("page", {
+              is_root: true,
+              schema: {
+                title: { type: "text", pos: 0 }
+              }
+            })
+          ]
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+
+    const previousCwd = process.cwd();
+    process.chdir(cwd);
+
+    try {
+      const findings = await schemaGitSyncRule.check(
+        context({
+          components: [
+            component("page", {
+              is_root: true,
+              schema: {
+                title: { type: "richtext", pos: 0 }
+              }
+            })
+          ],
+          options: {
+            source: "schema.json"
+          }
+        })
+      );
+
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.ruleId).toBe("drift/schema-git-sync");
+      expect(findings[0]?.message).toMatch(/changed type/i);
+    } finally {
+      process.chdir(previousCwd);
+    }
+  });
+
+  it("detects missing components in generated types", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-types-sync-"));
+    const typesPath = join(cwd, "types.d.ts");
+
+    await writeFile(
+      typesPath,
+      `
+      export interface Page {
+        component: "page";
+      }
+      `,
+      "utf8"
+    );
+
+    const previousCwd = process.cwd();
+    process.chdir(cwd);
+
+    try {
+      const findings = await typesSchemaSyncRule.check(
+        context({
+          components: [
+            component("page", { is_root: true }),
+            component("teaser")
+          ],
+          options: {
+            path: "types.d.ts"
+          }
+        })
+      );
+
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.target).toEqual({ type: "component", component: "teaser" });
+    } finally {
+      process.chdir(previousCwd);
+    }
+  });
+
+  it("requires migration files for breaking drift", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "bloktor-require-migration-"));
+    const snapshotPath = join(cwd, "schema.json");
+
+    await writeFile(
+      snapshotPath,
+      JSON.stringify(
+        {
+          components: [
+            component("page", {
+              is_root: true,
+              schema: {
+                title: { type: "text", pos: 0 }
+              }
+            })
+          ]
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+
+    const previousCwd = process.cwd();
+    process.chdir(cwd);
+
+    try {
+      const findingsWithoutMigration = await requireMigrationForBreakingRule.check(
+        context({
+          components: [
+            component("page", {
+              is_root: true,
+              schema: {
+                title: { type: "richtext", pos: 0 }
+              }
+            })
+          ],
+          options: {
+            source: "schema.json",
+            migrationsDir: "migrations"
+          }
+        })
+      );
+
+      expect(findingsWithoutMigration).toHaveLength(1);
+      expect(findingsWithoutMigration[0]?.message).toMatch(/no migration files/i);
+
+      await mkdir(join(cwd, "migrations"), { recursive: true });
+      await writeFile(join(cwd, "migrations", "001-update-types.ts"), "// migration", "utf8");
+
+      const findingsWithMigration = await requireMigrationForBreakingRule.check(
+        context({
+          components: [
+            component("page", {
+              is_root: true,
+              schema: {
+                title: { type: "richtext", pos: 0 }
+              }
+            })
+          ],
+          options: {
+            source: "schema.json",
+            migrationsDir: "migrations"
+          }
+        })
+      );
+
+      expect(findingsWithMigration).toHaveLength(0);
+    } finally {
+      process.chdir(previousCwd);
+    }
   });
 });
 

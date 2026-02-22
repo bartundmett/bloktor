@@ -22,6 +22,9 @@ import crossSpaceComponentsRule from "./drift/cross-space-components.js";
 import crossSpaceDatasourcesRule from "./drift/cross-space-datasources.js";
 import crossSpaceRolesRule from "./drift/cross-space-roles.js";
 import crossSpaceWorkflowsRule from "./drift/cross-space-workflows.js";
+import requireMigrationForBreakingRule from "./drift/require-migration-for-breaking.js";
+import schemaGitSyncRule from "./drift/schema-git-sync.js";
+import typesSchemaSyncRule from "./drift/types-schema-sync.js";
 import maxNestingDepthRule from "./hierarchy/max-nesting-depth.js";
 import noCircularRefsRule from "./hierarchy/no-circular-refs.js";
 import noIsolatedNestablesRule from "./hierarchy/no-isolated-nestables.js";
@@ -73,7 +76,10 @@ export const BUILT_IN_RULES = {
   "drift/cross-space-components": crossSpaceComponentsRule,
   "drift/cross-space-datasources": crossSpaceDatasourcesRule,
   "drift/cross-space-roles": crossSpaceRolesRule,
-  "drift/cross-space-workflows": crossSpaceWorkflowsRule
+  "drift/cross-space-workflows": crossSpaceWorkflowsRule,
+  "drift/schema-git-sync": schemaGitSyncRule,
+  "drift/types-schema-sync": typesSchemaSyncRule,
+  "drift/require-migration-for-breaking": requireMigrationForBreakingRule
 };
 
 const RECOMMENDED_RULES: Record<string, RuleSetting> = {
@@ -108,7 +114,14 @@ const RECOMMENDED_RULES: Record<string, RuleSetting> = {
   "best-practice/no-single-field-bloks": "warn",
   "best-practice/prefer-nestable-for-reuse": ["warn", { minReferences: 2 }],
   "best-practice/no-text-for-richtext": "warn",
-  "best-practice/group-related-fields": ["warn", { minPrefixFields: 2 }]
+  "best-practice/group-related-fields": ["warn", { minPrefixFields: 2 }],
+  "drift/cross-space-components": "error",
+  "drift/cross-space-datasources": "error",
+  "drift/cross-space-roles": "warn",
+  "drift/cross-space-workflows": "warn",
+  "drift/schema-git-sync": "error",
+  "drift/types-schema-sync": "error",
+  "drift/require-migration-for-breaking": "error"
 };
 
 const STRICT_RULES: Record<string, RuleSetting> = {
@@ -143,7 +156,14 @@ const STRICT_RULES: Record<string, RuleSetting> = {
   "best-practice/no-single-field-bloks": "error",
   "best-practice/prefer-nestable-for-reuse": ["error", { minReferences: 2 }],
   "best-practice/no-text-for-richtext": "error",
-  "best-practice/group-related-fields": ["error", { minPrefixFields: 2 }]
+  "best-practice/group-related-fields": ["error", { minPrefixFields: 2 }],
+  "drift/cross-space-components": "error",
+  "drift/cross-space-datasources": "error",
+  "drift/cross-space-roles": "error",
+  "drift/cross-space-workflows": "error",
+  "drift/schema-git-sync": "error",
+  "drift/types-schema-sync": "error",
+  "drift/require-migration-for-breaking": "error"
 };
 
 export const builtInPlugin: BloktorPlugin = {

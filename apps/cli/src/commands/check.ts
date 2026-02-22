@@ -15,6 +15,7 @@ export interface CheckCommandOptions {
   token?: string;
   format?: ReporterFormat;
   rule?: string[];
+  strict?: boolean;
 }
 
 export async function handleCheckCommand(options: CheckCommandOptions): Promise<number> {
@@ -40,7 +41,15 @@ export async function handleCheckCommand(options: CheckCommandOptions): Promise<
     console.log(formatTerminalReport(result));
   }
 
-  return result.counts.error > 0 ? 1 : 0;
+  if (result.counts.error > 0) {
+    return 1;
+  }
+
+  if (options.strict && result.counts.warn > 0) {
+    return 2;
+  }
+
+  return 0;
 }
 
 function parseOptionalNumber(value: string | undefined): number | undefined {

@@ -30,6 +30,7 @@ program
     collect,
     []
   )
+  .option("--strict", "Exit with code 2 when warnings are present")
   .action(async (options) => {
     process.exitCode = await handleCheckCommand(options);
   });
