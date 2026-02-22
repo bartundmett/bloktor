@@ -1,0 +1,78 @@
+name: Release Check Action Tags
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: "Immutable release tag, e.g. check-action-v1.0.0"
+        required: true
+        type: string
+      major_tag:
+        description: "Moving major tag, e.g. check-action-v1"
+        required: true
+        default: check-action-v1
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate tags
+        env:
+          VERSION_TAG: ${{ inputs.version_tag }}
+          MAJOR_TAG: ${{ inputs.major_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "${VERSION_TAG}" =~ ^check-action-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "version_tag must match check-action-v<major>.<minor>.<patch>" >&2
+            exit 2
+          fi
+
+          if [[ ! "${MAJOR_TAG}" =~ ^check-action-v[0-9]+$ ]]; then
+            echo "major_tag must match check-action-v<major>" >&2
+            exit 2
+          fi
+
+          version_major="${VERSION_TAG%%.*}"
+          if [[ "${version_major}" != "${MAJOR_TAG}" ]]; then
+            echo "major_tag (${MAJOR_TAG}) does not match version_tag major (${version_major})." >&2
+            exit 2
+          fi
+
+      - name: Run check-action selftests
+        run: bash .github/actions/check-action/test/selftest.sh
+
+      - name: Create and push action tags
+        env:
+          VERSION_TAG: ${{ inputs.version_tag }}
+          MAJOR_TAG: ${{ inputs.major_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if git rev-parse "${VERSION_TAG}" >/dev/null 2>&1; then
+            echo "Tag ${VERSION_TAG} already exists. Use a new version tag." >&2
+            exit 2
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git tag -a "${VERSION_TAG}" -m "Release ${VERSION_TAG}"
+          git tag -fa "${MAJOR_TAG}" -m "Update ${MAJOR_TAG} -> ${VERSION_TAG}"
+
+          git push origin "${VERSION_TAG}"
+          git push origin "${MAJOR_TAG}" --force

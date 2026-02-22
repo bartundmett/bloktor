@@ -74,6 +74,7 @@ shift
 
 method="GET"
 args=()
+has_form="false"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -82,6 +83,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     -F)
+      has_form="true"
       shift 2
       ;;
     *)
@@ -92,6 +94,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 endpoint="${args[0]:-}"
+if [[ "${method}" == "GET" && "${has_form}" == "true" ]]; then
+  method="POST"
+fi
 log_path="${GH_MOCK_LOG:-/tmp/gh-mock.log}"
 mkdir -p "$(dirname "${log_path}")"
 echo "${method} ${endpoint}" >>"${log_path}"
@@ -207,7 +212,7 @@ run_case "comment_creates_new" "0" "none" "0,0,0" "true" "false"
 assert_contains "${TMP_ROOT}/comment_updates_existing/gh.log" 'GET repos/acme/bloktor/issues/123/comments\?per_page=100'
 assert_contains "${TMP_ROOT}/comment_updates_existing/gh.log" 'PATCH repos/acme/bloktor/issues/comments/42'
 assert_contains "${TMP_ROOT}/comment_creates_new/gh.log" 'GET repos/acme/bloktor/issues/123/comments\?per_page=100'
-assert_contains "${TMP_ROOT}/comment_creates_new/gh.log" 'GET repos/acme/bloktor/issues/123/comments$'
+assert_contains "${TMP_ROOT}/comment_creates_new/gh.log" 'POST repos/acme/bloktor/issues/123/comments$'
 
 # invalid fail-on returns 2 and exits before report generation
 INVALID_DIR="${TMP_ROOT}/invalid_fail_on"

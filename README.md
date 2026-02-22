@@ -9,6 +9,7 @@ Foundation for the Bloktor product family:
 - `apps/macos`: reserved for a future native macOS app.
 - `.github/actions/check-action`: reusable CI action for `bloktor check`.
 - `.github/workflows/bloktor-check.yml`: example CI workflow with SARIF upload.
+- `RELEASING.md`: package + action release runbooks.
 
 ## Quick start
 
@@ -35,6 +36,10 @@ Use the local reusable action:
 ```
 
 See `.github/actions/check-action/README.md` for full inputs and outputs.
+
+## Releasing
+
+Release workflows and tag strategy are documented in `RELEASING.md`.
 
 ## Shareable Configs
 

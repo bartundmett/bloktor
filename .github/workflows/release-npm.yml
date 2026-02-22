@@ -1,0 +1,73 @@
+name: Release NPM Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Workspace package name to publish."
+        required: true
+        type: choice
+        options:
+          - bloktor
+          - "@bloktor/cli"
+          - bloktor-config-recommended
+          - bloktor-config-strict
+      npm_tag:
+        description: "npm dist-tag."
+        required: true
+        default: latest
+        type: string
+      dry_run:
+        description: "Run npm publish in dry-run mode."
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and test
+        run: |
+          npm run build
+          npm test
+
+      - name: Publish selected package
+        env:
+          PACKAGE_NAME: ${{ inputs.package }}
+          NPM_TAG: ${{ inputs.npm_tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${NODE_AUTH_TOKEN}" ]]; then
+            echo "Missing NPM_TOKEN secret." >&2
+            exit 2
+          fi
+
+          flags=(--tag "${NPM_TAG}")
+          if [[ "${DRY_RUN}" == "true" ]]; then
+            flags+=(--dry-run)
+          fi
+
+          if [[ "${PACKAGE_NAME}" == @* ]]; then
+            flags+=(--access public)
+          fi
+
+          echo "Publishing ${PACKAGE_NAME} with flags: ${flags[*]}"
+          npm publish -w "${PACKAGE_NAME}" "${flags[@]}"
