@@ -30,7 +30,11 @@ export interface ListedRule {
 }
 
 export async function runCheck(options: RunCheckOptions = {}): Promise<RunCheckResult> {
-  const { path: configPath, config } = await loadConfig(options);
+  const { path: configPath, config: loadedConfig } = await loadConfig({
+    ...options,
+    allowMissingConfig: true
+  });
+  const config = configPath ? loadedConfig : withDefaultRules(loadedConfig);
   const spaceId = options.spaceId ?? config.space;
 
   if (!spaceId) {
@@ -88,19 +92,13 @@ export async function listRules(options: ListRulesOptions = {}): Promise<ListedR
 export async function writeInitConfig(cwd = process.cwd()): Promise<string> {
   const filePath = resolve(cwd, "bloktor.config.js");
 
-  const fileContent = `import { defineConfig } from "bloktor";
+  const fileContent = `import { builtInPlugin, defineConfig } from "bloktor";
 
 export default defineConfig({
   space: 12345,
   region: "eu",
-  extends: [
-    // builtInPlugin.configs.recommended
-  ],
-  rules: {
-    "hierarchy/require-root": "error",
-    "schema/require-field-description": "warn",
-    "naming/require-display-name": "warn"
-  },
+  extends: [builtInPlugin.configs.recommended],
+  rules: {},
   ignore: []
 });
 `;
@@ -112,6 +110,42 @@ export default defineConfig({
 
 export function recommendedConfig() {
   return builtInPlugin.configs?.recommended;
+}
+
+function withDefaultRules(config: ResolvedBloktorConfig): ResolvedBloktorConfig {
+  const defaultRules = getRecommendedRules();
+
+  return {
+    ...config,
+    rules: {
+      ...defaultRules,
+      ...config.rules
+    }
+  };
+}
+
+function getRecommendedRules(): Record<string, RuleSetting> {
+  const recommended = builtInPlugin.configs?.recommended;
+
+  if (!recommended) {
+    return {};
+  }
+
+  if (!Array.isArray(recommended)) {
+    return recommended.rules ?? {};
+  }
+
+  const merged: Record<string, RuleSetting> = {};
+
+  for (const config of recommended) {
+    if (Array.isArray(config) || !config.rules) {
+      continue;
+    }
+
+    Object.assign(merged, config.rules);
+  }
+
+  return merged;
 }
 
 function requiredToken(token: string | undefined): string {

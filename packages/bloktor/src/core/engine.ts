@@ -107,7 +107,7 @@ export async function runEngine(input: EngineRunInput): Promise<CheckRunResult> 
       const withSeverity: Finding = {
         ...finding,
         ruleId: finding.ruleId || rule.id,
-        severity: rule.severity ?? finding.severity
+        severity: resolveFindingSeverity(finding.severity, rule.severity)
       };
 
       if (isIgnoredFinding(withSeverity, config.ignore)) {
@@ -215,6 +215,21 @@ function toSeverity(level: RuleLevel): Exclude<FindingSeverity, "info"> {
   }
 
   return "error";
+}
+
+function resolveFindingSeverity(
+  findingSeverity: FindingSeverity,
+  configured: Exclude<FindingSeverity, "info"> | null
+): FindingSeverity {
+  if (findingSeverity === "info") {
+    return "info";
+  }
+
+  if (!configured) {
+    return findingSeverity;
+  }
+
+  return configured;
 }
 
 function collectRequirements(rules: ResolvedRule[]): Set<string> {
