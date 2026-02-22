@@ -1,7 +1,11 @@
 name: "Bloktor Check"
-description: "Run bloktor check in CI with configurable fail policy and report outputs."
+description: "Run bloktor check/diagnose in CI with configurable fail policy and report outputs."
 
 inputs:
+  mode:
+    description: "Command mode: check|diagnose."
+    required: false
+    default: "check"
   space:
     description: "Storyblok space id."
     required: true
@@ -45,7 +49,7 @@ inputs:
     required: false
     default: "false"
   extra-args:
-    description: "Additional CLI args for bloktor check (space separated)."
+    description: "Additional CLI args for selected bloktor mode command (space separated)."
     required: false
     default: ""
 
@@ -63,7 +67,7 @@ outputs:
     description: "Total findings count."
     value: ${{ steps.run.outputs.total-findings }}
   exit-code:
-    description: "Raw bloktor check exit code from JSON run."
+    description: "Raw bloktor command exit code from JSON run."
     value: ${{ steps.run.outputs.exit-code }}
 
 runs:
@@ -72,6 +76,7 @@ runs:
     - id: run
       shell: bash
       env:
+        INPUT_MODE: ${{ inputs.mode }}
         INPUT_SPACE: ${{ inputs.space }}
         INPUT_TOKEN: ${{ inputs.token }}
         INPUT_CONFIG: ${{ inputs.config }}

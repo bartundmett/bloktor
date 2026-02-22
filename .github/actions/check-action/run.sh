@@ -52,8 +52,9 @@ write_comment_payload() {
     if [[ -n "${INPUT_MARKDOWN_REPORT}" && -s "${INPUT_MARKDOWN_REPORT}" ]]; then
       cat "${INPUT_MARKDOWN_REPORT}"
     else
-      echo "### Bloktor Check"
+      echo "### Bloktor ${MODE_LABEL}"
       echo
+      echo "- Mode: ${MODE}"
       echo "- Errors: ${ERROR_COUNT}"
       echo "- Warnings: ${WARNING_COUNT}"
       echo "- Info: ${INFO_COUNT}"
@@ -68,10 +69,125 @@ write_comment_payload() {
   truncate_file_chars "${comment_file}" 60000
 }
 
-run_cli_check() {
-  local format="$1"
-  local output_file="$2"
-  local err_file="$3"
+write_diagnose_markdown_report() {
+  local json_file="$1"
+  local markdown_file="$2"
+
+  node - "${json_file}" "${markdown_file}" "${FAIL_ON}" <<'NODE'
+const fs = require("node:fs");
+const jsonPath = process.argv[2];
+const markdownPath = process.argv[3];
+const failOn = process.argv[4];
+
+const parsed = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
+const counts = parsed.counts || {};
+const findings = Array.isArray(parsed.findings) ? parsed.findings : [];
+const summary = parsed.summary || {};
+const score = parsed.score;
+
+const lines = [];
+lines.push("# Bloktor Diagnose Report");
+lines.push("");
+if (score && typeof score.score === "number") {
+  lines.push(`- Health Score: ${score.score} (${String(score.label || "unknown")})`);
+}
+lines.push(`- Errors: ${Number(counts.error || summary.errors || 0)}`);
+lines.push(`- Warnings: ${Number(counts.warn || summary.warnings || 0)}`);
+lines.push(`- Info: ${Number(counts.info || summary.info || 0)}`);
+lines.push(`- Total: ${Number(summary.total || 0) || Number(counts.error || 0) + Number(counts.warn || 0) + Number(counts.info || 0)}`);
+lines.push(`- Fail policy: ${String(parsed.failOn || failOn)}`);
+if (typeof parsed.exitCode === "number") {
+  lines.push(`- Evaluated exit code: ${parsed.exitCode}`);
+}
+if (parsed.baselineCache && typeof parsed.baselineCache.path === "string") {
+  const exists = parsed.baselineCache.exists === true ? "found" : "missing";
+  lines.push(`- Baseline cache: ${parsed.baselineCache.path} (${exists})`);
+}
+
+if (findings.length > 0) {
+  lines.push("");
+  lines.push("## Findings");
+  lines.push("");
+  const maxFindings = 50;
+  for (const finding of findings.slice(0, maxFindings)) {
+    lines.push(`- [${String(finding.severity || "info")}] ${String(finding.ruleId || "unknown")}: ${String(finding.message || "")}`);
+  }
+  if (findings.length > maxFindings) {
+    lines.push(`- ... ${findings.length - maxFindings} more`);
+  }
+}
+
+fs.writeFileSync(markdownPath, `${lines.join("\n")}\n`, "utf8");
+NODE
+}
+
+write_diagnose_sarif_report() {
+  local json_file="$1"
+  local sarif_file="$2"
+
+  node - "${json_file}" "${sarif_file}" <<'NODE'
+const fs = require("node:fs");
+const jsonPath = process.argv[2];
+const sarifPath = process.argv[3];
+
+const parsed = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
+const findings = Array.isArray(parsed.findings) ? parsed.findings : [];
+
+const ruleMap = new Map();
+for (const finding of findings) {
+  const id = String(finding.ruleId || "bloktor/unknown");
+  if (!ruleMap.has(id)) {
+    ruleMap.set(id, {
+      id,
+      shortDescription: {
+        text: id
+      }
+    });
+  }
+}
+
+const levelFromSeverity = (severity) => {
+  if (severity === "error") {
+    return "error";
+  }
+  if (severity === "warn") {
+    return "warning";
+  }
+  return "note";
+};
+
+const results = findings.map((finding) => ({
+  ruleId: String(finding.ruleId || "bloktor/unknown"),
+  level: levelFromSeverity(String(finding.severity || "info")),
+  message: {
+    text: String(finding.message || "")
+  }
+}));
+
+const sarif = {
+  version: "2.1.0",
+  runs: [
+    {
+      tool: {
+        driver: {
+          name: "bloktor-diagnose",
+          rules: [...ruleMap.values()]
+        }
+      },
+      results
+    }
+  ]
+};
+
+fs.writeFileSync(sarifPath, JSON.stringify(sarif, null, 2), "utf8");
+NODE
+}
+
+run_cli_command() {
+  local command="$1"
+  local format="$2"
+  local output_file="$3"
+  local err_file="$4"
 
   local -a cmd
   cmd=(
@@ -81,7 +197,7 @@ run_cli_check() {
     "${INPUT_PACKAGE}"
     --
     bloktor
-    check
+    "${command}"
     --space
     "${INPUT_SPACE}"
     --token
@@ -98,6 +214,10 @@ run_cli_check() {
     cmd+=(--region "${INPUT_REGION}")
   fi
 
+  if [[ "${command}" == "diagnose" ]]; then
+    cmd+=(--fail-on "${FAIL_ON}")
+  fi
+
   if [[ -n "${INPUT_EXTRA_ARGS}" ]]; then
     # shellcheck disable=SC2206
     local extra=( ${INPUT_EXTRA_ARGS} )
@@ -111,6 +231,22 @@ run_cli_check() {
 
   return "${status}"
 }
+
+MODE="$(lower "${INPUT_MODE:-check}")"
+case "${MODE}" in
+  check|diagnose)
+    ;;
+  *)
+    echo "Invalid mode value: ${INPUT_MODE:-}. Use one of: check|diagnose." >&2
+    exit 2
+    ;;
+esac
+
+if [[ "${MODE}" == "check" ]]; then
+  MODE_LABEL="Check"
+else
+  MODE_LABEL="Diagnose"
+fi
 
 FAIL_ON="$(lower "${INPUT_FAIL_ON}")"
 case "${FAIL_ON}" in
@@ -127,12 +263,12 @@ JSON_TMP="$(mktemp "${TMP_DIR}/bloktor-json-XXXXXX")"
 JSON_ERR="$(mktemp "${TMP_DIR}/bloktor-json-err-XXXXXX")"
 
 set +e
-run_cli_check "json" "${JSON_TMP}" "${JSON_ERR}"
+run_cli_command "${MODE}" "json" "${JSON_TMP}" "${JSON_ERR}"
 JSON_STATUS=$?
 set -e
 
 if [[ ! -s "${JSON_TMP}" ]]; then
-  echo "bloktor check failed before producing JSON output." >&2
+  echo "bloktor ${MODE} failed before producing JSON output." >&2
   cat "${JSON_ERR}" >&2 || true
   exit 2
 fi
@@ -156,25 +292,33 @@ cp "${JSON_TMP}" "${INPUT_JSON_REPORT}"
 
 if [[ -n "${INPUT_MARKDOWN_REPORT}" ]]; then
   ensure_parent_dir "${INPUT_MARKDOWN_REPORT}"
-  MARKDOWN_ERR="$(mktemp "${TMP_DIR}/bloktor-md-err-XXXXXX")"
-  if ! run_cli_check "markdown" "${INPUT_MARKDOWN_REPORT}" "${MARKDOWN_ERR}"; then
-    if [[ ! -s "${INPUT_MARKDOWN_REPORT}" ]]; then
-      echo "Failed to produce markdown report." >&2
-      cat "${MARKDOWN_ERR}" >&2 || true
-      exit 2
+  if [[ "${MODE}" == "check" ]]; then
+    MARKDOWN_ERR="$(mktemp "${TMP_DIR}/bloktor-md-err-XXXXXX")"
+    if ! run_cli_command "check" "markdown" "${INPUT_MARKDOWN_REPORT}" "${MARKDOWN_ERR}"; then
+      if [[ ! -s "${INPUT_MARKDOWN_REPORT}" ]]; then
+        echo "Failed to produce markdown report." >&2
+        cat "${MARKDOWN_ERR}" >&2 || true
+        exit 2
+      fi
     fi
+  else
+    write_diagnose_markdown_report "${JSON_TMP}" "${INPUT_MARKDOWN_REPORT}"
   fi
 fi
 
 if [[ -n "${INPUT_SARIF_REPORT}" ]]; then
   ensure_parent_dir "${INPUT_SARIF_REPORT}"
-  SARIF_ERR="$(mktemp "${TMP_DIR}/bloktor-sarif-err-XXXXXX")"
-  if ! run_cli_check "sarif" "${INPUT_SARIF_REPORT}" "${SARIF_ERR}"; then
-    if [[ ! -s "${INPUT_SARIF_REPORT}" ]]; then
-      echo "Failed to produce sarif report." >&2
-      cat "${SARIF_ERR}" >&2 || true
-      exit 2
+  if [[ "${MODE}" == "check" ]]; then
+    SARIF_ERR="$(mktemp "${TMP_DIR}/bloktor-sarif-err-XXXXXX")"
+    if ! run_cli_command "check" "sarif" "${INPUT_SARIF_REPORT}" "${SARIF_ERR}"; then
+      if [[ ! -s "${INPUT_SARIF_REPORT}" ]]; then
+        echo "Failed to produce sarif report." >&2
+        cat "${SARIF_ERR}" >&2 || true
+        exit 2
+      fi
     fi
+  else
+    write_diagnose_sarif_report "${JSON_TMP}" "${INPUT_SARIF_REPORT}"
   fi
 fi
 
@@ -188,8 +332,9 @@ fi
 
 SUMMARY_FILE="$(mktemp "${TMP_DIR}/bloktor-summary-XXXXXX")"
 {
-  echo "## Bloktor Check"
+  echo "## Bloktor ${MODE_LABEL}"
   echo
+  echo "- Mode: ${MODE}"
   echo "- Errors: ${ERROR_COUNT}"
   echo "- Warnings: ${WARNING_COUNT}"
   echo "- Info: ${INFO_COUNT}"
@@ -278,7 +423,7 @@ elif [[ "${FAIL_ON}" == "warning" && ( "${ERROR_COUNT}" -gt 0 || "${WARNING_COUN
 fi
 
 if [[ "${SHOULD_FAIL}" -eq 1 ]]; then
-  echo "Bloktor check failed (${FAIL_REASON})." >&2
+  echo "Bloktor ${MODE} failed (${FAIL_REASON})." >&2
   exit 1
 fi
 
