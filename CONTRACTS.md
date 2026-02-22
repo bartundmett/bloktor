@@ -1,0 +1,50 @@
+# Output Contracts
+
+Machine-readable outputs are versioned with:
+
+- `outputSchema`
+- `outputSchemaVersion`
+
+These fields appear in:
+
+- `bloktor check --format json`
+- `bloktor snapshot --format json`
+- `bloktor snapshot list --format json`
+- `bloktor snapshot inspect --format json`
+
+## Compatibility Policy
+
+`outputSchemaVersion` follows SemVer (`MAJOR.MINOR.PATCH`) per schema.
+
+- `MAJOR`: breaking contract change
+  - removing/renaming fields
+  - changing field types
+  - changing semantics in a way that breaks existing parsers
+- `MINOR`: backward-compatible additive change
+  - adding optional fields
+  - adding optional enum values
+  - adding new top-level sections without removing old ones
+- `PATCH`: non-structural change
+  - typo fixes in messages/docs
+  - metadata clarifications without shape/typing changes
+
+Compatibility guarantee:
+
+- Consumers pinned to the same major version of a given `outputSchema` should continue to parse outputs safely.
+- Breaking changes require a major bump and a changelog entry below.
+
+## Schema Catalog
+
+| outputSchema | Produced by |
+| --- | --- |
+| `bloktor/check-report` | `bloktor check --format json` |
+| `bloktor/snapshot-write` | `bloktor snapshot --format json` |
+| `bloktor/snapshot-list` | `bloktor snapshot list --format json` |
+| `bloktor/snapshot-inspect` | `bloktor snapshot inspect --format json` |
+
+## Changelog
+
+### 1.0.0 (2026-02-22)
+
+- Introduced `outputSchema` and `outputSchemaVersion` for all current machine-readable outputs.
+- Added score/summary to check JSON report under the stable contract envelope.

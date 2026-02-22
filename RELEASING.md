@@ -36,3 +36,18 @@ Consumer usage:
     space: ${{ secrets.STORYBLOK_SPACE_ID }}
     token: ${{ secrets.STORYBLOK_OAUTH_TOKEN }}
 ```
+
+## Machine output contracts
+
+Contract definitions live in:
+
+- `packages/bloktor/src/core/contracts.ts`
+- `CONTRACTS.md`
+
+Release checklist for machine-readable contract changes:
+
+1. Classify change type (breaking/additive/non-structural) using `CONTRACTS.md` policy.
+2. Bump `OUTPUT_SCHEMA_VERSION` accordingly (SemVer).
+3. Add a changelog entry in `CONTRACTS.md` with date and change summary.
+4. Keep existing schema IDs stable unless intentionally introducing a new schema.
+5. Ensure tests pass (`npm test`) before publishing.
