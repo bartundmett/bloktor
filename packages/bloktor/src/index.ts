@@ -1,6 +1,7 @@
 export { defineConfig, loadConfig, mergeConfigs, normalizeConfig, parseInlineRuleOverride } from "./core/config.js";
 export {
   CHECK_REPORT_OUTPUT_SCHEMA,
+  DIFF_REPORT_OUTPUT_SCHEMA,
   OUTPUT_SCHEMA_VERSION,
   SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
   SNAPSHOT_LIST_OUTPUT_SCHEMA,

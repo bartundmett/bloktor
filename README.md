@@ -39,6 +39,7 @@ console.log(result.summary); // { errors, warnings, info, total, activeRules }
 `bloktor check --format json` now includes the same `score` and `summary` fields,
 plus `outputSchema` and `outputSchemaVersion` for stable machine parsing.
 Compatibility policy and schema changelog live in `CONTRACTS.md`.
+`bloktor diff --format json` includes the same contract metadata fields.
 
 ## Diff Snapshot Cache
 

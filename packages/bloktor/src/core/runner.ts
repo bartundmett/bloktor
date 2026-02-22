@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 
 import { StoryblokManagementApiClient } from "../api/client.js";
 import {
+  DIFF_REPORT_OUTPUT_SCHEMA,
   OUTPUT_SCHEMA_VERSION,
   SNAPSHOT_INSPECT_OUTPUT_SCHEMA,
   SNAPSHOT_LIST_OUTPUT_SCHEMA,
@@ -308,6 +309,8 @@ export async function runDiff(options: RunDiffOptions): Promise<RunDiffResult> {
 
   return {
     ...diff,
+    outputSchema: DIFF_REPORT_OUTPUT_SCHEMA,
+    outputSchemaVersion: OUTPUT_SCHEMA_VERSION,
     configPath,
     source:
       sourceSnapshot.kind === "space"

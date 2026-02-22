@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { DIFF_REPORT_OUTPUT_SCHEMA, OUTPUT_SCHEMA_VERSION } from "../src/core/contracts.js";
 import { runDiff } from "../src/core/runner.js";
 import type { BloktorApiClient, Component } from "../src/core/types.js";
 
@@ -38,6 +39,8 @@ describe("runDiff", () => {
     });
 
     expect(result.source.kind).toBe("file");
+    expect(result.outputSchema).toBe(DIFF_REPORT_OUTPUT_SCHEMA);
+    expect(result.outputSchemaVersion).toBe(OUTPUT_SCHEMA_VERSION);
     expect(result.target.spaceId).toBe(123);
     expect(result.counts.breaking).toBe(1);
     expect(result.changes.some((change) => change.kind === "field-type-changed")).toBe(true);
@@ -73,6 +76,7 @@ describe("runDiff", () => {
     });
 
     expect(result.source.kind).toBe("file");
+    expect(result.outputSchema).toBe(DIFF_REPORT_OUTPUT_SCHEMA);
     expect(result.source.label).toBe(cachePath);
     expect(result.cache?.usedAsSource).toBe(true);
     expect(result.counts.breaking).toBe(1);
@@ -106,6 +110,7 @@ describe("runDiff", () => {
     };
 
     expect(result.cache?.written).toBe(true);
+    expect(result.outputSchema).toBe(DIFF_REPORT_OUTPUT_SCHEMA);
     expect(result.cache?.path).toBe(cachePath);
     expect(typeof cached.generatedAt).toBe("string");
     expect(cached.space.id).toBe(123);

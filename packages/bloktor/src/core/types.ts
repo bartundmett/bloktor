@@ -436,6 +436,8 @@ export interface RunDiffOptions {
 }
 
 export interface RunDiffResult extends SchemaDiffResult {
+  outputSchema: string;
+  outputSchemaVersion: string;
   configPath: string | null;
   source: {
     kind: "space" | "file";

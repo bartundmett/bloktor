@@ -38,11 +38,17 @@ Compatibility guarantee:
 | outputSchema | Produced by |
 | --- | --- |
 | `bloktor/check-report` | `bloktor check --format json` |
+| `bloktor/diff-report` | `bloktor diff --format json` |
 | `bloktor/snapshot-write` | `bloktor snapshot --format json` |
 | `bloktor/snapshot-list` | `bloktor snapshot list --format json` |
 | `bloktor/snapshot-inspect` | `bloktor snapshot inspect --format json` |
 
 ## Changelog
+
+### 1.1.0 (2026-02-22)
+
+- Added contract metadata (`outputSchema`, `outputSchemaVersion`) to `bloktor diff --format json` output.
+- Added schema ID `bloktor/diff-report`.
 
 ### 1.0.0 (2026-02-22)
 
