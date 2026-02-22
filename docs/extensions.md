@@ -130,7 +130,7 @@ npx bloktor fix               # dry-run
 npx bloktor fix --apply --yes
 ```
 
-When using `--apply`, fix operations are executed in order and are not transactional. If one operation fails, previously applied operations are not rolled back.
+When using `--apply`, fix operations are executed in order and are not transactional. If one operation fails, previously applied operations are not rolled back. Before the first live write, Bloktor writes a pre-fix snapshot to `.bloktor/snapshots/pre-fix-space-<id>-<timestamp>.json`.
 
 ## Test rules
 

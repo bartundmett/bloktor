@@ -1,6 +1,12 @@
 import { intro, note, outro } from "@clack/prompts";
 
-import { runCheck, runFix, StoryblokManagementApiClient } from "@bloktor/core";
+import {
+  runCheck,
+  runFix,
+  runSnapshot,
+  sanitizeErrorMessage,
+  StoryblokManagementApiClient,
+} from "@bloktor/core";
 import type { Finding } from "@bloktor/core";
 
 import {
@@ -90,6 +96,14 @@ async function runInteractiveFix(
   }
 
   const state = createInteractiveFixState();
+  const preFixSnapshotPath = !dryRun
+    ? await createInteractivePreFixSnapshot({
+        options,
+        spaceId: checkResult.space.id,
+        region,
+        writeClient,
+      })
+    : null;
 
   for (const finding of fixable) {
     const rule = ruleById.get(finding.ruleId);
@@ -156,6 +170,7 @@ async function runInteractiveFix(
     spaceName: checkResult.space.name,
     spaceId: checkResult.space.id,
     dryRun,
+    preFixSnapshotPath,
     totalFindings: checkResult.findings.length,
     fixableFindings: fixable.length,
     planned: state.planned,
@@ -184,6 +199,9 @@ function formatTerminalFix(result: Awaited<ReturnType<typeof runFix>>): string {
     lines.push(
       "Warning: apply mode is non-atomic. Failed operations do not roll back earlier successful operations.",
     );
+    if (result.preFixSnapshot) {
+      lines.push(`Pre-fix snapshot: ${result.preFixSnapshot.path}`);
+    }
   }
   lines.push(
     `Findings: ${result.totalFindings} total, ${result.fixableFindings} fixable | planned ${result.plannedCount}, applied ${result.appliedCount}, skipped ${result.skippedCount}`,
@@ -230,6 +248,7 @@ function formatInteractiveSummary(input: {
   spaceName: string;
   spaceId: number;
   dryRun: boolean;
+  preFixSnapshotPath: string | null;
   totalFindings: number;
   fixableFindings: number;
   planned: InteractiveFixItem[];
@@ -245,6 +264,9 @@ function formatInteractiveSummary(input: {
     lines.push(
       "Warning: apply mode is non-atomic. Failed operations do not roll back earlier successful operations.",
     );
+    if (input.preFixSnapshotPath) {
+      lines.push(`Pre-fix snapshot: ${input.preFixSnapshotPath}`);
+    }
   }
   lines.push(`Findings: ${input.totalFindings} total, ${input.fixableFindings} fixable`);
   lines.push(
@@ -318,4 +340,31 @@ function isCiEnvironment(): boolean {
 
   const normalized = raw.trim().toLowerCase();
   return normalized !== "0" && normalized !== "false";
+}
+
+async function createInteractivePreFixSnapshot(input: {
+  options: FixCommandOptions;
+  spaceId: number;
+  region: StoryblokRegion | undefined;
+  writeClient: StoryblokManagementApiClient;
+}): Promise<string> {
+  const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const outPath = `.bloktor/snapshots/pre-fix-space-${input.spaceId}-${timestamp}.json`;
+
+  try {
+    const snapshot = await runSnapshot({
+      configPath: input.options.config,
+      spaceId: input.spaceId,
+      region: input.region,
+      token: input.options.token,
+      outPath,
+      apiClient: input.writeClient,
+    });
+
+    return snapshot.snapshotPath;
+  } catch (error) {
+    throw new Error(
+      `Failed to create pre-fix snapshot before apply: ${sanitizeErrorMessage(error)}`,
+    );
+  }
 }

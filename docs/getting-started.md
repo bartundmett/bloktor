@@ -117,6 +117,8 @@ See the [Rule Reference](./rules.md) for what each rule checks and how to config
 - `npx bloktor snapshot`: write or inspect local schema snapshots
 - `npx bloktor list-rules`: show active built-in + plugin rules
 
+When you run `npx bloktor fix --apply`, Bloktor writes a pre-fix snapshot to `.bloktor/snapshots/pre-fix-space-<id>-<timestamp>.json` before the first live change.
+
 ## Exit code behavior
 
 - `check`: `1` when errors exist, `2` when `--strict` and warnings exist

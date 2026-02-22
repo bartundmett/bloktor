@@ -33,6 +33,7 @@ describe("runFix", () => {
     expect(result.plannedCount).toBe(1);
     expect(result.appliedCount).toBe(0);
     expect(result.skippedCount).toBe(0);
+    expect(result.preFixSnapshot).toBeNull();
     expect(appliedOperations).toHaveLength(0);
     expect(result.planned[0]?.result.operations[0]?.type).toBe("update-component");
   });
@@ -103,6 +104,16 @@ describe("runFix", () => {
     expect(result.skippedCount).toBe(0);
     expect(appliedOperations).toHaveLength(1);
     expect(appliedOperations[0]?.[0]?.type).toBe("update-field");
+    expect(result.preFixSnapshot?.path).toMatch(/pre-fix-space-1-/);
+
+    const snapshot = JSON.parse(await readFile(result.preFixSnapshot!.path, "utf8")) as {
+      snapshotType?: string;
+      space?: { id?: number };
+      components?: unknown[];
+    };
+    expect(snapshot.snapshotType).toBe("pre-fix");
+    expect(snapshot.space?.id).toBe(1);
+    expect(Array.isArray(snapshot.components)).toBe(true);
   });
 
   it("writes migration scripts for migration fixes in apply mode", async () => {
@@ -173,6 +184,7 @@ describe("runFix", () => {
 
     expect(result.appliedCount).toBe(1);
     expect(result.skippedCount).toBe(1);
+    expect(result.preFixSnapshot).not.toBeNull();
     expect(result.skipped[0]?.reason).toMatch(/Fix apply failed at operation/i);
     expect(result.skipped[0]?.reason).toMatch(/simulated failure/i);
     expect(appliedOperations).toHaveLength(1);

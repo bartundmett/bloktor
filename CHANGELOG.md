@@ -18,6 +18,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Changed
 
 - `fix` interactive mode now auto-disables when `CI` is set.
+- `fix --apply` now writes a timestamped pre-fix snapshot before the first live write and reports that path in terminal output.
 - `snapshot list` now skips corrupted snapshot files and reports warnings instead of failing the whole command.
 
 ### Fixed

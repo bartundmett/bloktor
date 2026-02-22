@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   runCheck: vi.fn(),
   runFix: vi.fn(),
+  runSnapshot: vi.fn(),
   formatJsonReport: vi.fn(),
   formatMarkdownReport: vi.fn(),
   formatSarifReport: vi.fn(),
@@ -10,11 +11,13 @@ const mocks = vi.hoisted(() => ({
   parseInlineRuleOverride: vi.fn(),
   diagnose: vi.fn(),
   runDiff: vi.fn(),
+  sanitizeErrorMessage: vi.fn(),
 }));
 
 vi.mock("@bloktor/core", () => ({
   runCheck: mocks.runCheck,
   runFix: mocks.runFix,
+  runSnapshot: mocks.runSnapshot,
   formatJsonReport: mocks.formatJsonReport,
   formatMarkdownReport: mocks.formatMarkdownReport,
   formatSarifReport: mocks.formatSarifReport,
@@ -22,6 +25,8 @@ vi.mock("@bloktor/core", () => ({
   parseInlineRuleOverride: mocks.parseInlineRuleOverride,
   diagnose: mocks.diagnose,
   runDiff: mocks.runDiff,
+  sanitizeErrorMessage: mocks.sanitizeErrorMessage,
+  StoryblokManagementApiClient: class StoryblokManagementApiClientMock {},
 }));
 
 import { handleCheckCommand } from "../src/commands/check.js";
@@ -48,6 +53,9 @@ beforeEach(() => {
   mocks.formatJsonReport.mockReturnValue('{"format":"json"}');
   mocks.formatMarkdownReport.mockReturnValue("# Report");
   mocks.formatSarifReport.mockReturnValue('{"version":"2.1.0"}');
+  mocks.sanitizeErrorMessage.mockImplementation((error: unknown) =>
+    error instanceof Error ? error.message : String(error),
+  );
 });
 
 afterEach(() => {

@@ -19,7 +19,7 @@ npx bloktor fix --apply --yes
 npx bloktor check --strict
 ```
 
-`fix --apply` is not transactional. If an operation fails midway, earlier operations remain applied. Review the fix report (`applied`/`skipped`) before rerunning.
+`fix --apply` is not transactional. If an operation fails midway, earlier operations remain applied. Bloktor now writes a pre-fix snapshot before the first live apply operation at `.bloktor/snapshots/pre-fix-space-<id>-<timestamp>.json` so you can inspect and recover from partial applies.
 
 ## Baseline drift tracking
 

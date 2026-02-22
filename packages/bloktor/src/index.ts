@@ -69,6 +69,7 @@ export type {
   ListRulesOptions,
   LoadedConfig,
   Preset,
+  PreFixSnapshotMeta,
   ReporterFormat,
   ResolvedBloktorConfig,
   ResolvedRule,

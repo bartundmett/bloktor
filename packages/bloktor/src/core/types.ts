@@ -383,10 +383,17 @@ export interface FixPlanItem {
   reason?: string;
 }
 
+export interface PreFixSnapshotMeta {
+  path: string;
+  generatedAt: string;
+  componentCount: number;
+}
+
 export interface RunFixResult {
   configPath: string | null;
   space: SpaceData;
   dryRun: boolean;
+  preFixSnapshot: PreFixSnapshotMeta | null;
   planned: FixPlanItem[];
   skipped: FixPlanItem[];
   appliedCount: number;

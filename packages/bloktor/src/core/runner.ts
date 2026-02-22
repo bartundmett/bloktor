@@ -129,6 +129,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
   const planned: RunFixResult["planned"] = [];
   const skipped: RunFixResult["skipped"] = [];
   const migrationFiles: string[] = [];
+  let preFixSnapshot: RunFixResult["preFixSnapshot"] = null;
 
   let fixableFindings = 0;
   let appliedCount = 0;
@@ -227,6 +228,14 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
     }
 
     if (fixApiClient.applyFixOperations && fixResult.operations.length > 0) {
+      if (!preFixSnapshot) {
+        preFixSnapshot = await createPreFixSnapshot({
+          apiClient: fixApiClient,
+          space: checkResult.space,
+          cwd: options.cwd,
+        });
+      }
+
       try {
         await fixApiClient.applyFixOperations(checkResult.space.id, fixResult.operations);
       } catch (error) {
@@ -275,6 +284,7 @@ export async function runFix(options: RunFixOptions = {}): Promise<RunFixResult>
     configPath: checkResult.configPath,
     space: checkResult.space,
     dryRun,
+    preFixSnapshot,
     planned,
     skipped,
     appliedCount,
@@ -696,6 +706,48 @@ function resolveSnapshotDirectory(cwd: string, dirPath: string | undefined): str
   }
 
   return resolve(cwd, ".bloktor", "snapshots");
+}
+
+async function createPreFixSnapshot(input: {
+  apiClient: BloktorApiClient;
+  space: {
+    id: number;
+    name: string;
+    region: string;
+  };
+  cwd?: string;
+}): Promise<RunFixResult["preFixSnapshot"]> {
+  const generatedAt = new Date().toISOString();
+  const timestamp = generatedAt.replace(/[:.]/g, "-");
+  const cwd = resolve(input.cwd ?? process.cwd());
+  const snapshotPath = resolve(
+    resolveSnapshotDirectory(cwd, undefined),
+    `pre-fix-space-${input.space.id}-${timestamp}.json`,
+  );
+
+  try {
+    const components = await input.apiClient.getComponents(input.space.id);
+    await writeDiffCacheSnapshot(snapshotPath, {
+      snapshotType: "pre-fix",
+      generatedAt,
+      space: {
+        id: input.space.id,
+        name: input.space.name,
+        region: input.space.region,
+      },
+      components,
+    });
+
+    return {
+      path: snapshotPath,
+      generatedAt,
+      componentCount: components.length,
+    };
+  } catch (error) {
+    throw new Error(
+      `Failed to create pre-fix snapshot before apply: ${sanitizeErrorMessage(error)}`,
+    );
+  }
 }
 
 async function writeDiffCacheSnapshot(

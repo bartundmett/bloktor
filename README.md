@@ -81,7 +81,7 @@ Plugin imports are only supported in `bloktor.config.js|ts|mjs|cjs`.
 
 ## Operational Caveats
 
-- `bloktor fix --apply` executes operations sequentially against the live space and is not transactional. If one operation fails, prior successful operations are not rolled back.
+- `bloktor fix --apply` executes operations sequentially against the live space and is not transactional. Before the first write, Bloktor saves a pre-fix snapshot at `.bloktor/snapshots/pre-fix-space-<id>-<timestamp>.json` so partial failures can be diffed and recovered.
 - Diff rename detection is heuristic (`field-renamed`) and based on schema similarity/position. Ambiguous changes can produce false rename matches.
 - Cross-space drift checks (`compareWith`) use the same management token as the target run. Use a token that has access to all referenced spaces.
 
