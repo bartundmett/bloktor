@@ -227,6 +227,32 @@ describe("StoryblokManagementApiClient retry behavior", () => {
     await expect(client.getSpace(7)).rejects.toThrow("[REDACTED]");
     await expect(client.getSpace(7)).rejects.not.toThrow(token);
   });
+
+  it("throws structured context when a 200 response body is not valid JSON", async () => {
+    const token = "super-secret-token";
+    const fetchImpl: typeof fetch = async () =>
+      new Response(`<html>upstream error for ${token}</html>`, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html",
+        },
+      });
+
+    const client = new StoryblokManagementApiClient({
+      token,
+      fetchImpl,
+      rateLimitMs: 0,
+      retryMaxAttempts: 1,
+    });
+
+    const request = client.getSpace(8);
+
+    await expect(request).rejects.toThrow("Storyblok API response was not valid JSON (200");
+    await expect(request).rejects.toThrow("/spaces/8");
+    await expect(request).rejects.toThrow("Content-Type=text/html");
+    await expect(request).rejects.toThrow("[REDACTED]");
+    await expect(request).rejects.not.toThrow(token);
+  });
 });
 
 function jsonResponse(payload: unknown, status = 200, headers?: Record<string, string>): Response {

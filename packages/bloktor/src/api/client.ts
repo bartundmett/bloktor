@@ -527,7 +527,13 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
           return undefined as T;
         }
 
-        return JSON.parse(text) as T;
+        try {
+          return JSON.parse(text) as T;
+        } catch {
+          throw new Error(
+            `Storyblok API response was not valid JSON (${response.status} ${response.statusText}) for ${url.pathname} after ${attempt} attempt${attempt === 1 ? "" : "s"}: ${this.describeInvalidJsonResponse(text, response)}`,
+          );
+        }
       }
 
       throw new Error(
@@ -668,6 +674,15 @@ export class StoryblokManagementApiClient implements BloktorApiClient {
 
   private redact(value: string): string {
     return redactSecrets(value, [this.token]);
+  }
+
+  private describeInvalidJsonResponse(body: string, response: Response): string {
+    const contentType = response.headers.get("Content-Type") ?? "unknown";
+    const preview = body.replace(/\s+/g, " ").trim().slice(0, 180);
+    const suffix = body.length > preview.length ? "..." : "";
+    const sanitizedPreview = this.redact(preview);
+
+    return `Content-Type=${contentType}; body preview="${sanitizedPreview}${suffix}"`;
   }
 }
 
