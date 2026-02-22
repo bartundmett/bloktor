@@ -14,6 +14,7 @@ Reusable GitHub Action wrapper for `bloktor check`.
 - `json-report` (optional, default `bloktor-report.json`): JSON output path.
 - `markdown-report` (optional, default `bloktor-report.md`): Markdown output path. Empty disables.
 - `sarif-report` (optional, default empty): SARIF output path. Empty disables.
+- `upload-sarif` (optional, default `false`): upload SARIF to code scanning.
 - `extra-args` (optional): extra flags appended to `bloktor check`.
 
 ## Outputs
@@ -50,9 +51,5 @@ jobs:
           fail-on: error
           comment: true
           sarif-report: bloktor-report.sarif
-      - name: Upload SARIF
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: bloktor-report.sarif
+          upload-sarif: true
 ```

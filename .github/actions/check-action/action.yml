@@ -40,6 +40,10 @@ inputs:
     description: "Output path for SARIF report. Empty value disables sarif output."
     required: false
     default: ""
+  upload-sarif:
+    description: "Upload SARIF report to GitHub code scanning (requires security-events: write)."
+    required: false
+    default: "false"
   extra-args:
     description: "Additional CLI args for bloktor check (space separated)."
     required: false
@@ -81,3 +85,8 @@ runs:
         INPUT_EXTRA_ARGS: ${{ inputs.extra-args }}
         GH_TOKEN: ${{ github.token }}
       run: ${{ github.action_path }}/run.sh
+    - name: Upload SARIF
+      if: ${{ inputs.upload-sarif == 'true' && inputs.sarif-report != '' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-report }}

@@ -1,0 +1,52 @@
+name: Bloktor Check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Storyblok secrets
+      id: secrets
+      shell: bash
+      run: |
+        if [[ -z "${{ secrets.STORYBLOK_SPACE_ID }}" || -z "${{ secrets.STORYBLOK_OAUTH_TOKEN }}" ]]; then
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+        fi
+
+      - name: Run Bloktor check
+      if: steps.secrets.outputs.ready == 'true'
+      uses: ./.github/actions/check-action
+      with:
+        space: ${{ secrets.STORYBLOK_SPACE_ID }}
+        token: ${{ secrets.STORYBLOK_OAUTH_TOKEN }}
+        config: bloktor.config.js
+        fail-on: error
+        comment: true
+        sarif-report: bloktor-report.sarif
+        upload-sarif: true
+
+      - name: Upload reports
+      if: always() && steps.secrets.outputs.ready == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: bloktor-reports
+        path: |
+          bloktor-report.json
+          bloktor-report.md
+          bloktor-report.sarif
+
+      - name: Skip notice
+      if: steps.secrets.outputs.ready != 'true'
+      run: echo "Skipping Bloktor check because STORYBLOK_SPACE_ID/STORYBLOK_OAUTH_TOKEN are not configured."
