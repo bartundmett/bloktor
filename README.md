@@ -9,6 +9,7 @@ Foundation for the Bloktor product family:
 - `apps/macos`: reserved for a future native macOS app.
 - `.github/actions/check-action`: reusable CI action for `bloktor check`.
 - `.github/workflows/bloktor-check.yml`: example CI workflow with SARIF upload.
+- `.github/workflows/ci.yml`: baseline CI for build, tests, and typecheck across Node 18/20.
 - `RELEASING.md`: package + action release runbooks.
 
 ## Quick start
